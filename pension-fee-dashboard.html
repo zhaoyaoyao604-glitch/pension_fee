@@ -1,0 +1,2717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>年金费用预估看板</title>
+<style>
+  :root{
+    /* color: 欧拉 Oula —— 金色主色，金 / 浅蓝点缀，中性灰画布 */
+    --gold-1:#FFFAE6; --gold-2:#FFEEB5; --gold-3:#FCDE8B; --gold-4:#F0C45D;
+    --gold-5:#E3A934; --gold-6:#D68E10; --gold-7:#B06B04; --gold-8:#8A4E00;
+    --primary:#D68E10;
+    --primary-deep:#B06B04;
+    --secondary:#296CD1;
+    --accent:#F0C45D;
+    --bg:#FAFAFA;
+    --card:#FFFFFF;
+    --fg:#262626;
+    --muted:#595959;
+    --muted-2:#8C8C8C;
+    --border:#E6E6E6;
+    --border-soft:#F0F0F0;
+    --ring:#D68E10;
+    --grad-gold:linear-gradient(135deg,#F9DF9C,#EBC07B);
+    --grad-gold-hover:linear-gradient(135deg,#FAE7B9,#F1D3A2);
+
+    /* chart: 欧拉图表色板，与 vendor/oula-echarts-theme.js、theme-variables.css 的 chart-linear-1~10 同源 */
+    --chart-1:#2080e0; --chart-2:#e45555; --chart-3:#ffb92e; --chart-4:#2a548b;
+    --chart-5:#13c2c2; --chart-6:#ff8d29; --chart-7:#4752e6; --chart-8:#ff8fc7;
+    --chart-9:#a04be5; --chart-10:#879ebb;
+
+    /* 状态色全部落在图表色板上：圆点用原色，底色取同色 10~12%，文字取同色压深保证 12px 可读 */
+    --orange-bg:#FFF1E5; --orange-bg:color-mix(in srgb,var(--chart-6) 12%,#fff);
+    --orange-fg:#C06E26; --orange-fg:color-mix(in srgb,var(--chart-6) 72%,#1f1f1f);
+    --orange:var(--chart-6);
+    --gold-bg:var(--gold-1);  --gold-fg:var(--gold-7);  --gold:var(--chart-3);
+    --teal-bg:#E3F8F8;   --teal-bg:color-mix(in srgb,var(--chart-5) 12%,#fff);
+    --teal-fg:#169494;   --teal-fg:color-mix(in srgb,var(--chart-5) 72%,#1f1f1f);
+    --teal:var(--chart-5);
+    --info-bg:#E9F2FC;   --info-bg:color-mix(in srgb,var(--chart-1) 10%,#fff);
+    --info-fg:#206FBD;   --info-fg:color-mix(in srgb,var(--chart-1) 82%,#1f1f1f);
+    --info:var(--chart-1);
+    --gray-bg:#F5F5F5;   --gray-fg:#8C8C8C;   --gray:#BFBFBF;
+
+    /* spacing: dense dashboard scale 4/8/12/16/20/24/32 */
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s7:32px;
+    --r-sm:4px; --r-md:8px; --r-lg:8px; --r-pill:999px;
+    /* tag：欧拉 Tag 唯一尺寸口径（高 20 / 左右 7 / 内距 4 / 字 12-18 / 胶囊 56 / 与相邻内容 8） */
+    --tag-h:20px; --tag-px:7px; --tag-gap:4px; --tag-fs:12px; --tag-lh:18px;
+    --tag-r:56px; --tag-space:8px;
+    /* tag 语义色：与 oula-vibe-coding/vendor/theme-variables.css 的 --tag-* 同值 */
+    --tag-success-bg:#E1FAF2; --tag-success-border:#00B99A; --tag-success-text:#00B99A;
+    --tag-warning-bg:#FFF8F0; --tag-warning-border:#F77224; --tag-warning-text:#F77224;
+    --tag-default-bg:rgba(0,0,0,.06); --tag-default-border:rgba(0,0,0,.15); --tag-default-text:#595959;
+    /* 涨跌色：正收益红（与表格已实现利率同源 chart-2）/ 负收益绿（欧拉 success） */
+    --rate-up:var(--chart-2); --rate-down:#00B99A;
+    --shadow-1:0 1px 2px rgba(16,43,80,.05);
+    --shadow-2:0 6px 18px rgba(16,43,80,.07);
+    --font:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --num:"Inter","SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:#F4F5F8;
+    color:var(--fg);
+    font-family:var(--font);
+    font-size:14px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;
+  }
+  .num{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .page{
+    /* 左右外边距恒为 16px：宽度扣掉 32px，不设 max-width，避免大屏居中留白 */
+    width:calc(100% - 32px);
+    margin:16px auto;
+    padding:20px;
+    background:var(--card);
+    border:1px solid #ECEDF1;
+    border-radius:var(--r-md);
+    box-shadow:0 10px 30px rgba(16,43,80,.07),0 1px 3px rgba(16,43,80,.04);
+  }
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:flex-start;gap:var(--s4);flex-wrap:wrap;padding-bottom:var(--s5)}
+  .brand{display:flex;align-items:baseline;gap:var(--s3);min-width:0}
+  .brand h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em}
+  .meta-date{font-size:14px;color:var(--muted);white-space:nowrap}
+  .date-input{
+    display:flex;align-items:center;gap:var(--s2);
+    height:34px;padding:0 10px 0 12px;
+    background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);
+    font-size:14px;color:var(--fg);font-family:var(--num);
+    transition:border-color .18s ease,box-shadow .18s ease;
+  }
+  .date-input:hover{border-color:#D9D9D9}
+  .date-input:focus-within{border-color:var(--gold-3);box-shadow:0 0 0 3px rgba(214,142,16,.14)}
+  .date-input input{
+    border:0;outline:0;background:transparent;font:inherit;color:inherit;
+    width:96px;padding:0;
+  }
+  /* 触发/聚焦时只由外层 .date-input 出焦点环，输入框自身不出内边线 */
+  .date-input input:focus,
+  .date-input input:focus-visible{outline:0;border:0;box-shadow:none}
+  .date-input svg{color:var(--muted-2);flex:none}
+
+  /* ---------- 页面级筛选行：合同名称 / 评估基准日 / 达标状态 ---------- */
+  .filters{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4);margin:0 0 var(--s3)}
+  .fl-field{display:flex;align-items:center;gap:var(--s2);min-width:0}
+  .fl-lb{flex:none;font-size:14px;font-weight:400;color:var(--muted);white-space:nowrap}
+  .fl-search{flex:0 0 280px;min-width:0}
+  /* 日期 / 状态筛选器固定 200px 宽，内部值区自动撑满 */
+  .fl-date{width:200px;gap:8px;padding:0 10px 0 12px}
+  .fl-date input{flex:1;min-width:0;width:auto}
+  .fl-date .sep{flex:none;color:var(--muted-2)}
+  .fl-date input::-webkit-calendar-picker-indicator{opacity:.5;cursor:pointer}
+  .fl-date input::-webkit-calendar-picker-indicator:hover{opacity:.85}
+  .fl-select{
+    display:inline-flex;align-items:center;justify-content:space-between;gap:8px;flex:none;
+    width:200px;
+    height:34px;padding:0 10px 0 12px;
+    background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);
+    font-family:inherit;font-size:14px;color:var(--fg);white-space:nowrap;cursor:pointer;
+    transition:border-color .18s ease,box-shadow .18s ease;
+  }
+  .fl-select:hover{border-color:#D9D9D9}
+  .fl-select[aria-expanded="true"]{border-color:var(--gold-3);box-shadow:0 0 0 3px rgba(214,142,16,.14)}
+  .fl-select .val{font-weight:400;color:var(--fg)}
+  .fl-select .val[data-empty="1"]{color:var(--muted-2);font-weight:400}
+  .fl-select[data-on="1"] .val{color:var(--gold-7)}
+  .fl-select svg{color:var(--muted-2);transition:transform .18s ease}
+  .fl-select[aria-expanded="true"] svg{transform:rotate(180deg)}
+
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;
+    height:34px;padding:0 14px;
+    font-size:14px;font-weight:500;font-family:inherit;
+    color:var(--muted);background:var(--card);
+    border:1px solid var(--border);border-radius:var(--r-sm);
+    cursor:pointer;
+    transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,transform .1s ease;
+  }
+  .btn:hover{background:var(--bg);border-color:#D9D9D9}
+  .btn:active{transform:translateY(.5px)}
+  .btn svg{color:var(--muted)}
+  .btn-primary{
+    color:var(--primary-deep);background:var(--grad-gold);border-color:transparent;
+    font-weight:600;box-shadow:0 1px 2px rgba(176,107,4,.18);
+  }
+  .btn-primary:hover{background:var(--grad-gold-hover);border-color:transparent}
+  .btn-primary svg{color:var(--primary-deep)}
+
+  /* ---------- KPI cards ---------- */
+  .kpis{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:14px;
+  }
+  .kpi{
+    --tone:#D9D9D9;--tone-bg:#F5F5F7;--tone-fg:#8C8C8C;
+    /* 选中态专用斜对角渐变：左上角最浅，到右下角过渡为深色；整体 50% 透明 */
+    --tone-grad:linear-gradient(135deg,rgba(251,251,252,.5) 0%,rgba(245,245,247,.5) 100%);
+    position:relative;
+    display:flex;align-items:center;gap:14px;
+    padding:14px 16px;
+    background:#FFF; /* 未选中：纯白底 */
+    border:1px solid #E9E9EF;
+    border-radius:8px;
+    cursor:pointer;user-select:none;
+    transition:border-color .18s ease,background .18s ease,box-shadow .18s ease;
+  }
+  .kpi:hover{border-color:var(--tone);box-shadow:0 2px 10px rgba(16,43,80,.07)}
+  /* 选中态：卡片自身色系的边框高亮 + 同色系渐变底 */
+  .kpi[aria-pressed="true"],
+  .kpi[aria-pressed="true"]:hover{border-color:var(--tone);background:var(--tone-grad);box-shadow:0 2px 10px rgba(16,43,80,.07)}
+  .kpi:active{transform:translateY(.5px)}
+  .kpi-ico{
+    display:grid;place-items:center;flex:none;
+    width:44px;height:44px;border-radius:8px;
+    background:var(--tone-bg);color:var(--tone-fg);
+    overflow:hidden;
+  }
+  .kpi-ico img{display:block;width:100%;height:100%;object-fit:cover;opacity:.8}
+  .kpi-body{min-width:0;flex:1}
+  .kpi-label{font-size:14px;font-weight:500;color:#1F1F1F;white-space:nowrap}
+  .kpi-value{display:flex;align-items:baseline;gap:10px;margin-top:2px}
+  .kpi-value strong{
+    font-size:36px;line-height:45px;font-weight:500;letter-spacing:-.01em;color:#141414;
+    font-variant-numeric:tabular-nums;
+  }
+  .kpi-delta{font-size:12px;color:#A0A0A8;white-space:nowrap}
+  .kpi-delta b{font-weight:600;color:#7A7A85}
+  .kpi-ring{flex:none;width:44px;height:44px;position:relative;color:var(--tone)}
+  .kpi-ring svg{display:block;width:44px;height:44px;transform:rotate(-90deg)}
+  .kpi-ring .track{stroke:#ECECF1}
+  .kpi-ring .fill{stroke:currentColor}
+  .kpi[data-tone="blue"]{
+    --tone:#4C8DF6;--tone-bg:#EDF3FE;--tone-fg:#3D7BE0;
+    --tone-grad:linear-gradient(135deg,rgba(248,251,255,.5) 0%,rgba(231,240,254,.5) 100%);
+  }
+  .kpi[data-tone="orange"]{
+    --tone:#F7A33C;--tone-bg:#FFF6E5;--tone-fg:#EF9A1E;
+    --tone-grad:linear-gradient(135deg,rgba(255,252,245,.5) 0%,rgba(255,239,214,.5) 100%);
+  }
+  .kpi[data-tone="cyan"]{
+    --tone:#17C3B9;--tone-bg:#E4F8F7;--tone-fg:#00AAA1;
+    --tone-grad:linear-gradient(135deg,rgba(243,253,252,.5) 0%,rgba(221,245,243,.5) 100%);
+  }
+  .kpi[data-tone="green"]{
+    --tone:#3CC47C;--tone-bg:#E8F8EF;--tone-fg:#27B36A;
+    --tone-grad:linear-gradient(135deg,rgba(245,252,248,.5) 0%,rgba(225,245,235,.5) 100%);
+  }
+  .kpi[data-tone="violet"]{
+    --tone:#9A6BF5;--tone-bg:#F2EDFE;--tone-fg:#8657E8;
+    --tone-grad:linear-gradient(135deg,rgba(250,247,255,.5) 0%,rgba(237,229,253,.5) 100%);
+  }
+
+  /* ---------- panel ---------- */
+  /* 表格面板去框：无边框、圆角、投影与内边距，内容与画板内容区左边界对齐 */
+  .panel{
+    margin-top:var(--s4);
+    padding:0;
+    background:transparent;
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+    overflow:hidden;
+  }
+  /* ---------- tabs ---------- */
+  /* tabs（欧拉 v3.0 计数页签）：Black-4% 底 + 4px 圆角 + 2px 内边距；item 28px 高、白底选中 + 三层投影、无描边 */
+  .tabs-bar{
+    display:flex;align-items:center;gap:2px;
+    flex:0 1 auto;min-width:0;
+    width:fit-content;max-width:100%;
+    margin:0 0 var(--s3);
+    padding:2px;
+    background:rgba(0,0,0,.04);border:0;border-radius:4px;
+  }
+  .tabs{
+    display:flex;align-items:center;gap:2px;
+    flex:0 1 auto;min-width:0;overflow:hidden;
+  }
+  .tab{
+    display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:none;
+    height:28px;padding:0 10px;border:0;border-radius:4px;
+    background:transparent;cursor:pointer;
+    font-size:14px;font-weight:500;line-height:22px;color:rgba(0,0,0,.65);font-family:inherit;white-space:nowrap;
+    transition:background .16s ease,color .16s ease,box-shadow .16s ease;
+  }
+  /* 计数胶囊：16px 高 pill，选中/未选中同款 6% 黑底 */
+  .tab .n{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:16px;height:16px;padding:0 6px;border-radius:82px;
+    background:rgba(0,0,0,.06);
+    font-family:var(--num);font-size:12px;font-weight:600;line-height:16px;color:rgba(0,0,0,.65);
+    font-variant-numeric:tabular-nums;
+  }
+  /* 下拉项计数胶囊沿用 20px 规格 */
+  .tf-item .n,
+  .tf-check .n{
+    display:inline-flex;align-items:center;justify-content:center;
+    min-width:22px;height:20px;padding:0 7px;border-radius:var(--r-pill);
+    background:rgba(0,0,0,.06);
+    font-family:var(--num);font-size:12px;font-weight:500;line-height:1;color:#595959;
+    transition:background .16s ease,color .16s ease;
+  }
+  .tab:hover{color:rgba(0,0,0,.85);background:rgba(255,255,255,.6)}
+  /* 选中项：纯白底 + Black-85% 文字 + 三层投影 */
+  .tab[aria-selected="true"],
+  .tab-more[data-on="1"]{
+    color:rgba(0,0,0,.85);font-weight:600;
+    background:#FFFFFF;
+    box-shadow:0 2px 4px rgba(0,0,0,.0784),0 1px 2px rgba(0,0,0,.0706),0 0 2px rgba(0,0,0,.0314);
+  }
+  .tab[aria-selected="true"]:hover,
+  .tab-more[data-on="1"]:hover{background:#FFFFFF}
+
+  /* ---------- formula bar ---------- */
+  .formula-bar{
+    position:relative;
+    margin:0;
+    padding:11px var(--s4) 12px;
+    /* 蓝色底从左到右渐变：不透明度 100% → 20% */
+    background:linear-gradient(90deg,rgba(239,248,255,1) 0%,rgba(239,248,255,.2) 100%);
+    border:0;
+    border-radius:8px;
+  }
+  .formula-bar[hidden]{display:none}
+  .fb-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .fb-tag{
+    display:inline-flex;align-items:center;gap:8px;flex:none;
+    height:24px;padding:0 14px;border-radius:var(--r-pill);
+    background:var(--card);
+  }
+  .fb-fx{
+    flex:none;
+    font-family:"Inter",Georgia,"Times New Roman",serif;font-style:italic;
+    font-size:15px;font-weight:600;color:#1B6DF5;
+  }
+  .fb-code{
+    flex:none;padding:1px 7px;border-radius:var(--r-pill);
+    background:var(--card);border:0;
+    font-size:12px;font-weight:600;color:var(--muted);font-family:var(--num);
+  }
+  .fb-head .fb-code{background:transparent;padding:0;font-size:14px;font-weight:500;color:#1D2129}
+  .fb-title{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+  .fb-desc{margin:0;font-size:14px;line-height:1.6;color:var(--muted)}
+  /* 口径清单：与参考系统一致，按 1./2./3. 逐条列示，每条 = 名称 + 若干公式 */
+  .fb-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+  .fb-list li{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 18px;font-size:14px;line-height:1.6;color:var(--muted)}
+  .fb-list .no{flex:none;min-width:14px;font-family:var(--num);font-size:14px;color:var(--muted-2);font-variant-numeric:tabular-nums}
+  .fb-list .nm{flex:none;font-weight:500;color:#262626}
+  .fb-list .expr{
+    font-family:"Inter",Georgia,"Times New Roman",serif;font-style:italic;
+    font-size:14px;color:var(--fg);letter-spacing:.01em;line-height:1.6;
+  }
+  .fb-list .expr sub{font-size:.72em;letter-spacing:0}
+  .fb-list .expr .cn{font-family:var(--font);font-style:normal;font-size:14px;color:var(--muted)}
+  /* 「更多」触发器贴容器右端（同 tab：28px 高 / 4px 圆角 / 无描边） */
+  .tab-more{
+    display:inline-flex;align-items:center;justify-content:center;flex:none;
+    margin-left:auto;min-width:28px;height:28px;padding:0 10px;
+    border:0;border-radius:4px;
+    background:transparent;cursor:pointer;white-space:nowrap;
+    font-size:14px;font-weight:500;color:rgba(0,0,0,.65);font-family:inherit;
+    transition:background .16s ease,color .16s ease,box-shadow .16s ease;
+  }
+  .tab-more[hidden]{display:none}
+  .tab-more:hover{color:rgba(0,0,0,.85);background:rgba(255,255,255,.6)}
+  /* 「…」用三个圆点自绘，避免省略号字形偏下无法垂直居中 */
+  #tabMoreLabel{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+  #tabMoreLabel .dots{display:inline-flex;align-items:center;gap:3px}
+  #tabMoreLabel .dots i{display:block;width:3px;height:3px;border-radius:50%;background:currentColor}
+
+  /* 「更多」下拉浮层（fixed 挂 body，滚动只重定位不关闭） */
+  .tf-pop{
+    position:fixed;left:0;top:0;z-index:60;width:236px;max-width:calc(100vw - 24px);
+    max-height:min(320px,64vh);overflow-y:auto;padding:8px 0;
+    background:var(--card);border:0;border-radius:8px;
+    box-shadow:0 12px 32px rgba(16,43,80,.16),0 2px 8px rgba(16,43,80,.06);
+    opacity:0;transform:translateY(-4px);pointer-events:none;
+    transition:opacity .16s ease,transform .16s ease;
+  }
+  .tf-pop.is-open{opacity:1;transform:none;pointer-events:auto}
+  .tf-pop.is-status{width:240px}
+  .tf-item{
+    display:flex;align-items:center;gap:8px;width:100%;
+    padding:11px 20px;border:0;background:transparent;
+    font-family:inherit;font-size:14px;color:#1F1F1F;text-align:left;cursor:pointer;
+  }
+  .tf-item:hover{background:#F5F5F5}
+  .tf-item .code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--num)}
+  .tf-item .n{margin-left:auto;flex:none}
+  .tf-item[aria-checked="true"],
+  .tf-item[aria-selected="true"]{font-weight:600;background:linear-gradient(90deg,#FFFDF6 0%,#FFF2D8 100%)}
+  .tf-item[aria-checked="true"]:hover,
+  .tf-item[aria-selected="true"]:hover{background:linear-gradient(90deg,#FFFCEF 0%,#FFEDC6 100%)}
+  .tf-item[aria-checked="true"] .n,
+  .tf-item[aria-selected="true"] .n{color:#4E5969;font-weight:500}
+
+  /* 表头操作：合同名搜索 / 达标状态筛选（欧拉浮层） */
+  .th-op{display:flex;align-items:center;gap:6px}
+  .th-btn{
+    position:relative;display:grid;place-items:center;flex:none;
+    width:22px;height:22px;padding:0;
+    border:0;border-radius:4px;background:transparent;color:#8C8C8C;cursor:pointer;
+    transition:background .16s ease,color .16s ease;
+  }
+  .th-btn:hover{background:rgba(0,0,0,.06);color:var(--gold-7)}
+  .th-btn[aria-expanded="true"]{background:var(--gold-1);color:var(--gold-7)}
+  /* 已生效的搜索 / 筛选：图标转金 + 右上角金点 */
+  .th-btn[data-on="1"]{color:var(--gold-6)}
+  .th-btn[data-on="1"]::after{
+    content:"";position:absolute;top:2px;right:2px;width:5px;height:5px;
+    border-radius:50%;background:var(--gold-5);
+  }
+  .th-btn:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(214,142,16,.2)}
+
+  .search{
+    display:flex;align-items:center;gap:6px;width:100%;
+    height:34px;padding:0 8px 0 10px;
+    background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);
+    transition:border-color .18s ease,box-shadow .18s ease;
+  }
+  .search:hover{border-color:#D9D9D9}
+  .search:focus-within{border-color:var(--gold-3);box-shadow:0 0 0 3px rgba(214,142,16,.14)}
+  .search > svg{flex:none;color:var(--muted-2)}
+  .search input{
+    flex:1;min-width:0;border:0;outline:0;background:transparent;
+    font:inherit;font-size:14px;color:var(--fg);padding:0;
+  }
+  .search input::placeholder{color:var(--muted-2)}
+  .search input:focus,.search input:focus-visible{outline:0;border:0;box-shadow:none}
+  .search input::-webkit-search-cancel-button{display:none}
+  .search .q-clear{
+    display:grid;place-items:center;flex:none;width:16px;height:16px;padding:0;
+    border:0;border-radius:var(--r-pill);background:rgba(0,0,0,.18);color:#fff;cursor:pointer;
+  }
+  .search .q-clear[hidden]{display:none}
+  .search .q-clear:hover{background:rgba(0,0,0,.32)}
+  .tf-pop.is-search{width:272px;padding:12px}
+  /* 弹窗底部操作区（搜索/筛选弹窗共用：重置 + 金色主按钮） */
+  .pop-actions{display:flex;gap:8px}
+  .pop-actions .btn{flex:1;justify-content:center}
+  .tf-pop .pop-actions{margin-top:8px;padding:10px 16px 8px;border-top:1px solid #F2F3F5}
+  .tf-pop.is-search .pop-actions{margin:12px 0 0;padding:0;border-top:0}
+  /* 筛选弹窗：复选行（方形 checkbox，选中金底白勾） */
+  .tf-checks{max-height:min(300px,56vh);overflow-y:auto;padding:4px 0}
+  .tf-check{
+    display:flex;align-items:center;gap:10px;width:100%;
+    padding:12px 16px;border:0;background:transparent;
+    font-family:inherit;font-size:14px;color:#1F1F1F;text-align:left;cursor:pointer;
+    transition:background .14s ease;
+  }
+  .tf-check:hover{background:#F5F5F5}
+  .tf-check .box{
+    display:grid;place-items:center;flex:none;
+    width:16px;height:16px;border:1.5px solid #C9CDD4;border-radius:4px;
+    background:var(--card);color:transparent;
+    transition:background .14s ease,border-color .14s ease,color .14s ease;
+  }
+  .tf-check:hover .box{border-color:#AEB4BD}
+  /* 选中：金色渐变填充 + 深金勾；选中行浅金底（欧拉 Select selected item 口径） */
+  .tf-check[aria-checked="true"]{background:rgba(255,250,230,.5)}
+  .tf-check[aria-checked="true"]:hover{background:rgba(255,238,181,.3)}
+  .tf-check[aria-checked="true"] .box{background:var(--grad-gold);border-color:transparent;color:var(--primary-deep)}
+  .tf-item .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+
+  /* ---------- table ---------- */
+  .table-wrap{
+    overflow-x:auto;margin-top:var(--s3);border-top:1px solid var(--border-soft);
+    /* 默认不显示横滚，进入表格热区才着色；保留滚动条高度占位，避免 hover 时布局跳动 */
+    scrollbar-width:thin;scrollbar-color:transparent transparent;
+  }
+  /* Firefox 走标准属性；Chrome 一旦设了具体 scrollbar-color 会屏蔽 ::-webkit-scrollbar，故隔离 */
+  @supports not selector(::-webkit-scrollbar){
+    .table-wrap:hover{scrollbar-color:#C9CDD4 transparent}
+  }
+  /* Chrome / Safari：scrollbar-width 置回 auto 才会启用 -webkit 规则，滚动条可控在 8px */
+  @supports selector(::-webkit-scrollbar){
+    .table-wrap{scrollbar-width:auto;scrollbar-color:auto}
+    .table-wrap::-webkit-scrollbar{height:8px;background:transparent}
+    .table-wrap::-webkit-scrollbar-track{background:transparent}
+    .table-wrap::-webkit-scrollbar-thumb{background:transparent;border-radius:999px;transition:background .18s ease}
+    .table-wrap:hover::-webkit-scrollbar-thumb{background:#C9CDD4}
+    .table-wrap::-webkit-scrollbar-thumb:hover{background:#AEB4BD}
+  }
+  table{border-collapse:separate;border-spacing:0;width:100%;min-width:2280px}
+  thead th{
+    position:sticky;top:0;z-index:5;
+    height:40px;padding:0 var(--s3);line-height:20px;vertical-align:middle;
+    background:#F5F5F5;
+    border-bottom:1px solid var(--border);
+    font-size:14px;font-weight:600;color:#262626;text-align:left;white-space:nowrap;
+  }
+  thead th:first-child{padding-left:20px}
+  thead th:last-child{padding-right:20px;width:1%;white-space:nowrap}
+  /* 数字列排序：默认双三角灰，激活方向金色；升序 → 降序 → 默认循环 */
+  .th-sort{
+    display:inline-flex;align-items:center;gap:5px;margin:0;padding:0;
+    border:0;border-radius:4px;background:none;
+    font:inherit;font-size:14px;font-weight:600;color:inherit;cursor:pointer;
+    transition:color .16s ease;
+  }
+  .th-sort:hover{color:var(--gold-7)}
+  .th-sort:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(214,142,16,.2)}
+  .sort-ico{flex:none}
+  .sort-ico path{fill:#C7C7C7;transition:fill .16s ease}
+  .th-sort:hover .sort-ico path{fill:#9A9A9A}
+  th[aria-sort="ascending"] .sort-ico .up,
+  th[aria-sort="descending"] .sort-ico .down{fill:var(--gold-6)}
+  /* 表头字段说明面板 / 抽屉内计费口径气泡：欧拉白卡（fixed 挂 body，与 tf-pop 同口径；层级需高于抽屉 71） */
+  .tip-pop{
+    position:fixed;left:0;top:0;z-index:72;
+    width:auto;max-width:280px;padding:12px 14px;
+    background:var(--card);border:0;border-radius:8px;
+    box-shadow:0 12px 32px rgba(16,43,80,.16),0 2px 8px rgba(16,43,80,.06);
+    font-size:12px;font-weight:400;line-height:1.7;color:var(--muted);
+    opacity:0;transform:translateY(-4px);pointer-events:none;
+    transition:opacity .16s ease,transform .16s ease;
+  }
+  .tip-pop.is-open{opacity:1;transform:none;pointer-events:auto}
+  .tip-pop h5{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--fg);line-height:1.6}
+  .tip-pop p{margin:0}
+  /* 无标题的纯说明气泡（抽屉内计费口径）：正文 14px 直接读 */
+  .tip-pop.is-plain p{font-size:14px;line-height:1.6}
+  tbody td{
+    height:40px;padding:0 var(--s3);line-height:20px;
+    border-bottom:1px solid var(--border-soft);
+    font-size:14px;color:#262626;font-weight:400;vertical-align:middle;
+  }
+  tbody td:first-child{padding-left:20px}
+  tbody td:last-child{padding-right:20px}
+  /* 行底色统一由 --row-bg 下发，左右悬浮列据此跟随，避免白底割裂整行 */
+  tbody tr{--row-bg:var(--card);transition:background .14s ease;cursor:pointer}
+  tbody tr:hover{--row-bg:#F5F5F5;background:#F5F5F5}
+  /* 点击选中：primary-01（--gold-1）实色；sticky 左右列用同一色值，避免中间与两侧色差 */
+  tbody tr.is-active,
+  tbody tr.is-active:hover{--row-bg:var(--gold-1);background:var(--gold-1)}
+  tbody tr:last-child td{border-bottom:0}
+  /* 带数字排序的列（期初/期末净值、基准利率、参数状态、管理费、业绩报酬、合计、已实现利率、达标距离）统一右对齐 */
+  thead th[data-sort]{text-align:right}
+  thead th[data-sort] .th-op{justify-content:flex-end}
+  tbody td:nth-child(3),tbody td:nth-child(4),tbody td:nth-child(5),
+  tbody td:nth-child(6),tbody td:nth-child(7),tbody td:nth-child(8),
+  tbody td:nth-child(9),tbody td:nth-child(11),tbody td:nth-child(12){text-align:right}
+
+  /* 首列 / 末列横向悬浮：横向滚动时固定，遮挡下方内容 */
+  thead th:first-child,
+  tbody td:first-child{position:sticky;left:0;z-index:3;background:var(--row-bg)}
+  thead th:last-child,
+  tbody td:last-child{position:sticky;right:0;z-index:3;background:var(--row-bg)}
+  thead th:first-child,
+  thead th:last-child{z-index:6;background:#F5F5F5}
+  /* 左列左侧被滚出 / 右侧仍可滚时，才加遮挡阴影（不画竖线边线） */
+  .table-wrap.is-x-scrolled th:first-child,
+  .table-wrap.is-x-scrolled td:first-child{
+    box-shadow:8px 0 14px -6px rgba(16,43,80,.2);
+  }
+  .table-wrap.is-x-more th:last-child,
+  .table-wrap.is-x-more td:last-child{
+    box-shadow:-8px 0 14px -6px rgba(16,43,80,.2);
+  }
+
+  /* 筛选后无数据：欧拉空状态占位图（vendor/empty-svg/search.svg） */
+  .empty-block{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:var(--s2);padding:48px 0 56px;text-align:center;
+  }
+  .empty-block[hidden]{display:none}
+  .empty-block img{width:108px;height:108px;user-select:none;pointer-events:none}
+  .empty-block p{margin:0;font-size:14px;line-height:22px;color:var(--muted-2)}
+
+  /* 合同名：primary-6（#D68E10）黄色 + 右侧进入箭头 */
+  .link{
+    display:inline-flex;align-items:center;gap:4px;vertical-align:middle;
+    color:var(--gold-6);font-weight:400;text-decoration:none;border-radius:4px;
+  }
+  .link:hover{color:var(--gold-7);text-decoration:underline;text-underline-offset:3px}
+  .link .chev-link{flex:none;color:inherit;transition:transform .18s ease}
+  .link:hover .chev-link{transform:translateX(2px)}
+  .range{font-family:var(--num);font-size:14px;color:#262626;white-space:nowrap}
+  .range i{font-style:normal;color:var(--muted-2);padding:0 2px}
+  .money{font-family:var(--num);font-size:14px;color:#262626}
+  .money.muted,.muted-text{color:var(--muted-2)}
+  /* 字段占位文案：待提供 / 此合同不需要 */
+  .na-text{font-size:14px;color:var(--muted-2);white-space:nowrap}
+  .ref{max-width:270px}
+  .ref .txt{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:#262626}
+  .ref .txt b{font-weight:600;color:var(--fg)}
+  .ref .txt em{font-style:normal;color:var(--muted-2)}
+
+  /* 欧拉 Tag 统一几何（全页唯一来源）：高 20px / 左右 7px / 内距 4px / 字 12px-18px / 胶囊 56px
+     所有胶囊类控件只覆盖配色与交互，不得再各自写 height / padding / gap / radius */
+  .params,.tag-now,.path,.chip,.src,.dw-yr .tg,.dw-st,.dw-mark{
+    box-sizing:border-box;display:inline-flex;align-items:center;gap:var(--tag-gap);
+    height:var(--tag-h);padding:0 var(--tag-px);border-radius:var(--tag-r);
+    font-family:var(--font);font-size:var(--tag-fs);line-height:var(--tag-lh);
+    white-space:nowrap;vertical-align:middle;
+  }
+
+  /* params: 参数状态胶囊（点击展开参数就绪气泡） */
+  .params{
+    margin:0;
+    background:#FDF7EF;border:1px solid transparent;
+    cursor:pointer;
+    transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  .params .frac{font-size:12px;font-weight:600;letter-spacing:.01em;color:#E8912D}
+  .params[data-s="done"]{background:var(--card);border-color:#ECEEF2}
+  .params[data-s="done"] .frac{color:#334155}
+  /* 尾部箭头跟随文字色：pending 橙、done 灰，与 .frac 同色 */
+  .params .chev{display:inline-flex;color:#E8912D;transition:transform .18s ease}
+  .params[data-s="done"] .chev{color:#334155}
+  .params:hover{background:#FBF0DF;border-color:#F2D68A;box-shadow:0 1px 3px rgba(176,107,4,.12)}
+  .params:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(214,142,16,.2)}
+  .params[aria-expanded="true"]{background:#FBEDD8;border-color:var(--gold-4)}
+  .params[aria-expanded="true"] .chev{transform:rotate(180deg)}
+
+  /* 参数就绪气泡：fixed 挂 body，避免被表格横向滚动区裁剪 */
+  .param-pop{
+    position:fixed;left:0;top:0;z-index:62;width:400px;max-width:calc(100vw - 24px);
+    padding:10px 16px 6px;
+    background:var(--card);border:1px solid #EDEFF3;border-radius:8px;
+    box-shadow:0 12px 28px rgba(16,43,80,.14),0 2px 6px rgba(16,43,80,.06);
+    overflow-y:auto;overscroll-behavior:contain;
+    opacity:0;transform:translateY(-4px);pointer-events:none;
+    transition:opacity .16s ease,transform .16s ease;
+  }
+  .param-pop.is-open{opacity:1;transform:none;pointer-events:auto}
+  /* 参数/筛选浮层滚动条：与表格、抽屉同口径，8px 细圆角浅灰，不落系统深色条 */
+  .param-pop,.tf-pop{scrollbar-width:thin;scrollbar-color:#C9CDD4 transparent}
+@supports selector(::-webkit-scrollbar){
+.param-pop,.tf-pop{scrollbar-width:auto;scrollbar-color:auto}
+.param-pop::-webkit-scrollbar,.tf-pop::-webkit-scrollbar{width:8px;height:8px;background:transparent}
+.param-pop::-webkit-scrollbar-track,.tf-pop::-webkit-scrollbar-track{background:transparent}
+.param-pop::-webkit-scrollbar-thumb,.tf-pop::-webkit-scrollbar-thumb{background:#C9CDD4;border-radius:999px}
+.param-pop::-webkit-scrollbar-thumb:hover,.tf-pop::-webkit-scrollbar-thumb:hover{background:#AEB4BD}
+  }
+  .param-pop h4{margin:0;padding:2px 0 9px;font-size:13px;font-weight:600;color:var(--fg)}
+  .param-pop .pp-row{
+    display:grid;grid-template-columns:minmax(0,1fr) auto 52px;align-items:center;gap:12px;
+    padding:9px 0;border-top:1px solid var(--border-soft);
+    font-size:12.5px;line-height:1.5;
+  }
+  .param-pop .pk{font-family:"Inter",ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .param-pop .pn{color:var(--muted);text-align:right;white-space:nowrap}
+  .param-pop .ps{font-size:12px;font-weight:500;text-align:right;white-space:nowrap}
+  .param-pop .ps[data-s="ok"]{color:var(--teal-fg)}
+  .param-pop .ps[data-s="pending"]{color:#E8912D}
+
+  /* 费用 / 合计 / 计算路径 / 达标列 */
+  .money-strong{font-family:var(--num);font-size:14px;font-weight:600;color:var(--fg)}
+  /* 「往期」胶囊：金色可点击态，尾部带下三角，点击展开往期记录 */
+  .tag-now{
+    margin:0;font-weight:500;
+    color:var(--gold-7);background:var(--gold-1);
+    border:1px solid #F2D894;
+    cursor:pointer;
+    transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  .tag-now:hover{background:var(--gold-2);border-color:var(--gold-4);box-shadow:0 1px 3px rgba(176,107,4,.16)}
+  .tag-now:active{transform:translateY(.5px)}
+  .tag-now:focus,.tag-now:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(214,142,16,.2)}
+  .tag-now svg{flex:none}
+  .tag-now .tag-chev{color:inherit;transition:transform .18s ease}
+  /* 选中态：仅底色加深，描边、字重、投影全程保持与默认态一致 */
+  .tag-now[aria-expanded="true"]{
+    background:var(--gold-2);border-color:#F2D894;font-weight:500;box-shadow:none;
+  }
+  .tag-now[aria-expanded="true"]:hover,
+  .tag-now[aria-expanded="true"]:active,
+  .tag-now[aria-expanded="true"]:focus,
+  .tag-now[aria-expanded="true"]:focus-visible{
+    background:var(--gold-2);border-color:#F2D894;font-weight:500;box-shadow:none;
+  }
+  .tag-now[aria-expanded="true"] .tag-chev{transform:rotate(180deg)}
+
+  /* 管理费用单元格：金额与往期胶囊左右排布 */
+  .fee-cell{display:inline-flex;align-items:center;gap:var(--tag-space);white-space:nowrap}
+
+  /* 往期记录浮层：年份 / 金额 / 封顶核对 */
+  .past-pop{
+    position:fixed;left:0;top:0;z-index:60;width:420px;max-width:calc(100vw - 24px);padding:16px 16px 12px;
+    background:var(--card);border:1px solid #EDEFF3;border-radius:12px;
+    box-shadow:0 16px 36px rgba(16,43,80,.16),0 2px 8px rgba(16,43,80,.06);
+    opacity:0;transform:translateY(-4px);pointer-events:none;
+    transition:opacity .16s ease,transform .16s ease;
+  }
+  .past-pop.is-open{opacity:1;transform:none;pointer-events:auto}
+  .past-pop h4{margin:0 0 8px;font-size:14px;font-weight:600;line-height:1.4;color:var(--fg)}
+  .past-pop table{min-width:0;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 6px}
+  .past-pop thead th{
+    position:static;height:auto;padding:6px 8px;border:0;background:transparent;
+    text-align:left;white-space:nowrap;
+    font-size:12px;font-weight:600;color:var(--muted-2);
+  }
+  .past-pop thead th:first-child{width:44%}
+  .past-pop thead th:nth-child(2){width:28%}
+  .past-pop tbody td{
+    position:static;height:auto;padding:10px 8px;border:0;background:transparent;
+    white-space:nowrap;
+    font-family:var(--num);font-size:14px;font-weight:600;color:var(--fg);
+  }
+  .past-pop thead th:first-child,
+  .past-pop tbody td:first-child{position:static;left:auto;padding-left:10px;z-index:auto}
+  .past-pop thead th:last-child,
+  .past-pop tbody td:last-child{position:static;right:auto;width:auto;padding-right:10px;z-index:auto}
+  /* 仅「本年度」行做高亮，往期行不加斑马纹 */
+  .past-pop tbody tr.is-cur{background:#FFF5E0}
+  .past-pop tbody tr.is-cur td{color:var(--gold-7)}
+  .past-pop tbody tr.is-cur td:first-child{border-radius:8px 0 0 8px}
+  .past-pop tbody tr.is-cur td:last-child{color:var(--gold-5);font-weight:500;border-radius:0 8px 8px 0}
+  /* 欧拉 Tag（线框型）：几何见上文统一规则，此处只定配色 */
+  .path,.chip,.src,.dw-yr .tg{
+    background:transparent;border:1px solid rgba(0,0,0,.15);
+    font-weight:400;color:#595959;
+  }
+  .rate-realized{font-family:var(--num);font-size:14px;font-weight:600;color:var(--chart-2);white-space:nowrap}
+  .rate-realized .ann{font-style:normal;font-weight:400;font-size:14px;color:#262626}
+  .dist{font-size:14px;color:#262626;white-space:nowrap}
+
+  /* status chip：欧拉 Tag 语义色（透明底 + 彩色描边 + 彩色文字） */
+  .chip .pt{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+  .chip[data-s="pending"]{border-color:#F77224;color:#F77224}
+  .chip[data-s="edge"]{border-color:#296CD1;color:#296CD1}
+  .chip[data-s="done"]{border-color:#00B99A;color:#00B99A}
+  .chip[data-s="offset"]{border-color:#D48806;color:#D48806}
+  .chip[data-s="none"]{border-color:rgba(0,0,0,.15);color:#595959}
+
+  /* ---------- pagination ---------- */
+  .panel-foot{
+    display:flex;align-items:center;gap:var(--s4);flex-wrap:wrap;
+    padding:var(--s4) 0 0;
+    font-size:14px;color:var(--muted);
+  }
+  .pager{margin-left:auto;display:flex;align-items:center;gap:var(--s1)}
+  .pager[hidden]{display:none}
+  .size{
+    display:inline-flex;align-items:center;gap:6px;
+    height:30px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-sm);
+    background:var(--card);font-size:14px;color:var(--muted);cursor:pointer;
+  }
+  .pg{
+    display:grid;place-items:center;min-width:30px;height:30px;padding:0 6px;
+    border:1px solid transparent;border-radius:var(--r-sm);
+    background:transparent;color:var(--muted);font-size:14px;font-family:var(--num);
+    cursor:pointer;transition:background .16s ease,color .16s ease,border-color .16s ease;
+  }
+  .pg:hover{background:var(--gold-1)}
+  .pg[aria-current="page"]{background:var(--grad-gold);color:var(--primary-deep);font-weight:600}
+  .pg.nav[disabled]{color:#CBD5E1;cursor:not-allowed;background:transparent}
+  .gap{color:var(--muted-2);padding:0 2px}
+
+  /* focus visibility */
+  a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{
+    outline:2px solid var(--ring);outline-offset:2px;
+  }
+
+  /* ---------- 合同详情抽屉（点击合同名从右侧滑出） ---------- */
+  body.dw-lock{overflow:hidden}
+  .dw-mask{
+    position:fixed;inset:0;z-index:70;
+    background:rgba(16,43,80,.3);
+    opacity:0;pointer-events:none;
+    transition:opacity .22s ease;
+  }
+  .dw-mask.is-open{opacity:1;pointer-events:auto}
+  .dw{
+    position:fixed;top:0;right:0;bottom:0;z-index:71;
+    display:flex;flex-direction:column;
+    width:min(1120px,94vw);
+    background:#FFFFFF;
+    box-shadow:-16px 0 40px rgba(16,43,80,.18);
+    transform:translateX(101%);
+    transition:transform .26s cubic-bezier(.22,.61,.36,1);
+  }
+  .dw.is-open{transform:none}
+  .dw-head{
+    display:flex;align-items:flex-start;gap:var(--s3);
+    padding:18px 20px 10px;
+    background:#FFFFFF;
+  }
+  .dw-head-main{
+    min-width:0;flex:1;
+    display:flex;align-items:center;flex-wrap:wrap;gap:var(--tag-space);
+  }
+  .dw-eyebrow{display:flex;align-items:center;flex-wrap:wrap;gap:var(--tag-space);margin-left:var(--tag-gap)}
+  /* 头部胶囊：与 18px 合同名同排，取 24px 头部档位（与公式条 .fb-tag 同高），内距等比放大 */
+  .dw-eyebrow .path,.dw-eyebrow .chip{height:24px;padding:0 10px;gap:6px}
+  .dw-name{margin:0;min-width:0;font-size:18px;font-weight:600;line-height:1.35;letter-spacing:-.01em}
+  .dw-close{
+    display:grid;place-items:center;flex:none;
+    width:32px;height:32px;padding:0;
+    background:transparent;border:0;border-radius:var(--r-sm);
+    color:var(--muted);cursor:pointer;
+    transition:background .16s ease,color .16s ease;
+  }
+  .dw-close:hover{background:var(--gray-bg);color:var(--gold-7)}
+  .dw-close:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(214,142,16,.2)}
+  .dw-body{
+    flex:1;overflow:auto;
+    padding:16px 20px 28px;
+    scrollbar-width:thin;scrollbar-color:#C9CDD4 transparent;
+  }
+  .dw-body::-webkit-scrollbar{width:8px;background:transparent}
+  .dw-body::-webkit-scrollbar-thumb{background:#C9CDD4;border-radius:999px}
+
+  /* 参数状态胶囊：正常 / 待确认 / 待提供（欧拉 Tag 语义色，几何见上文统一规则）
+     填充型胶囊（有底色）不描边，边框留 1px 透明仅占位、避免宽度抖动 */
+  .dw-st{justify-content:center;border:1px solid transparent}
+  .dw-st[data-s="ok"]{background:var(--tag-success-bg);color:var(--tag-success-text)}
+  .dw-st[data-s="pending"]{background:var(--tag-warning-bg);color:var(--tag-warning-text)}
+  .dw-st[data-s="none"]{background:var(--tag-default-bg);color:var(--tag-default-text)}
+  .dw-key{font-family:var(--num);font-size:14px;color:#262626;word-break:break-all}
+
+  .dw-sec{display:flex;align-items:center;gap:10px;margin:20px 0 8px}
+  .dw-sec h3{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600;line-height:1.4;color:var(--fg)}
+  /* 标题前的金色渐变竖条，与标题字 gap 8px */
+  .dw-sec h3::before{content:"";flex:none;width:4px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--gold-4) 0%,var(--gold-6) 100%)}
+  .dw-sec span{font-size:12px;color:var(--muted-2)}
+
+  .dw-grid{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .dw-grid-row{display:grid;grid-template-columns:var(--cols);align-items:start;border-top:1px solid var(--border-soft)}
+  .dw-grid-row:first-child{border-top:0}
+  .dw-grid-row.head{background:var(--bg);align-items:center}
+  .dw-grid-row > div{padding:9px 12px;font-size:14px;line-height:1.65;color:#262626;min-width:0}
+  .dw-grid-row.head > div{padding:8px 12px;font-size:14px;font-weight:600;color:#262626}
+  /* 计提参数：来源列（状态标签）居中，与两侧列宽保持均衡 */
+  .dw-param-grid .dw-grid-row > div:nth-child(3){text-align:center}
+  .dw-scroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:transparent transparent}
+  .dw-scroll:hover{scrollbar-color:#C9CDD4 transparent}
+  .dw-scroll > .dw-grid{min-width:1080px}
+  /* 参与计算参数表列宽按内容收紧，保证状态/原始备注不被挤出抽屉 */
+  .dw-scroll > .dw-grid.pm-grid{min-width:0}
+  .dw-param{font-family:"Inter",Georgia,"Times New Roman",serif;font-style:italic;font-size:14px;color:var(--fg)}
+  .dw-param em{font-family:var(--font);font-style:normal;font-size:12px;color:var(--muted-2)}
+  .dw-formula{font-family:"Inter",Georgia,"Times New Roman",serif;font-style:italic;font-size:14px;color:#262626}
+  .dw-formula .cn{font-family:var(--font);font-style:normal;font-size:14px;color:var(--muted-2)}
+  .dw-code{font-family:var(--num);font-size:14px;font-weight:600;color:var(--muted)}
+  /* 公式组件列：代码与中文名分两行、均不加粗 */
+  .dw-cname{font-size:14px;font-weight:400;color:#262626;line-height:1.5}
+  .dw-cname .dw-code{display:block;font-weight:400}
+  .dw-num{font-family:var(--num);font-size:14px;color:#262626}
+  .dw-yr{display:block;font-family:var(--num);font-size:14px;line-height:1.7;color:var(--muted);white-space:nowrap}
+  .dw-yr b{font-weight:600;color:#262626}
+  .dw-yr.now,.dw-yr.now b{color:var(--primary)}
+  .dw-yr .sy{font-style:normal;font-weight:500;margin-left:4px}
+  .dw-yr .sy sub{font-size:.86em;line-height:0}
+  .dw-yr .tg{margin-left:var(--tag-space);border-color:#D48806;color:#D48806}
+  /* 合成占位为填充型胶囊：浅橙底、无描边；任务参数 / 合同标准仍为线框型 */
+  .src[data-src="calc"]{background:var(--tag-warning-bg);border-color:transparent;color:#D48806}
+  .src[data-src="task"]{border-color:#296CD1;color:#296CD1}
+  .src[data-src="contract"]{border-color:rgba(0,0,0,.15);color:#595959}
+  /* 备注标记：抽屉底部需人工核对的橙色胶囊组 */
+  .dw-marks{margin-top:14px;padding:12px 14px;background:var(--tag-warning-bg);border-radius:8px}
+  .dw-marks .t{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;line-height:1.5;color:#262626}
+  .dw-marks .t svg{flex:none;color:var(--tag-warning-border)}
+  .dw-marks-tags{display:flex;flex-wrap:wrap;gap:var(--tag-space);margin-top:10px}
+  .dw-mark{border:1px solid #F9A66C;color:var(--tag-warning-text)}
+
+  /* 抽屉明细分区：费用预估 / 估算参数 / 达档情况 / 达标机会（标题 + 带框表格） */
+  .dw-body > .dw-sec:first-child{margin-top:0}
+  .dw-sec + .dw-tbl-wrap{margin-top:8px}
+  .dw-tbl-wrap{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#FFFFFF}
+  /* 抽屉内表格不继承主表口径（主表 table 有 2280px 最小宽 / 表头吸顶 / 行悬停高亮） */
+  table.dw-tbl{width:100%;min-width:0;border-collapse:collapse;border-spacing:0;table-layout:fixed}
+  .dw-tbl th,.dw-tbl td{
+    height:32px;padding:5px 12px;border-right:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft);
+    font-size:14px;line-height:22px;text-align:left;color:#262626;word-break:break-word;
+  }
+  /* 行高默认 32px（内容换行时自动撑高），表头与数据行同档 */
+  .dw-tbl thead th{position:static;top:auto;z-index:auto;height:32px;white-space:normal}
+  .dw-tbl thead th:first-child,.dw-tbl tbody td:first-child{padding-left:12px}
+  .dw-tbl thead th:last-child{padding-right:12px;width:auto;white-space:normal}
+  /* 本表格不参与主表的右侧吸附列 */
+  .dw-tbl thead th:last-child,
+  .dw-tbl tbody td:last-child{position:static;right:auto;z-index:auto}
+  .dw-tbl thead th:last-child{background:#FAFAFA}
+  .dw-tbl tbody td{text-align:left}
+  .dw-tbl tbody td:last-child{padding-right:12px}
+  .dw-tbl tbody tr{cursor:default}
+  .dw-tbl tbody tr:hover{background:transparent;--row-bg:#FFFFFF}
+  .dw-tbl tr > *:last-child{border-right:0}
+  .dw-tbl tbody tr:last-child > *{border-bottom:0}
+  .dw-tbl thead th{background:#FAFAFA;font-weight:600;color:#262626}
+  /* 字段名列：灰底弱化，与右侧取值区分 */
+  .dw-tbl .lb{background:#FAFAFA;font-weight:400;color:var(--muted)}
+  .dw-tbl .c{text-align:center}
+  .dw-tbl .r{text-align:right}
+  .dw-tbl .num{font-family:var(--num);font-weight:600;color:#17181A}
+  /* 费用预估表：字段列白底（只有其余键值表用灰底标签） */
+  .dw-tbl.fee .lb{background:#FFFFFF;color:#262626}
+  /* 合计行的字段列跟整行同色，不被上面的白底覆盖 */
+  .dw-tbl tr.total > .lb{background:#FAFAFA}
+  /* 合计行：灰底 + primary-6 文字，与上方合计条同源数据 */
+  /* 合计行：灰底 + 正文黑字，只有金额取 primary-6 金色 */
+  .dw-tbl tr.total > *{background:#FAFAFA;border-color:var(--border-soft);font-weight:600;color:#262626}
+  .dw-tbl tr.total .num{color:var(--gold-6);font-weight:700}
+  .dw-tbl .lb .th-tip{display:inline-grid;margin-left:6px;width:16px;height:16px;vertical-align:middle}
+  .dw-tbl .lb .th-tip svg{width:16px;height:16px}
+  .dw-tbl .up{font-family:var(--num);font-weight:600;color:var(--rate-up)}
+  .dw-tbl .down{font-family:var(--num);font-weight:600;color:var(--rate-down)}
+  /* 利率后的单位/口径说明（如「（年化）」）不跟随涨跌色，保持正文黑 */
+  .dw-tbl .up .unit,.dw-tbl .down .unit{font-family:var(--font);font-weight:400;color:#262626}
+  /* 估算参数里的金色 Tag（业绩模式）：几何沿用统一规则，只覆盖配色，无描边 */
+  .dw-tbl .path[data-tone="gold"]{background:var(--gold-1);border:0;height:var(--tag-h);color:var(--gold-7)}
+
+  /* ---------- 抽屉页签（欧拉页签：文案，选中态深色字 + 金色下划线） ---------- */
+  .dw-tabs{
+    display:flex;align-items:center;gap:var(--s6);
+    margin:20px 0 12px;border-bottom:1px solid var(--border-soft);
+  }
+  .dw-tab{
+    position:relative;display:inline-flex;align-items:center;gap:6px;
+    margin:0;padding:0 1px 10px;border:0;background:transparent;cursor:pointer;
+    font-family:var(--font);font-size:14px;font-weight:400;line-height:1.4;color:var(--muted);
+    white-space:nowrap;transition:color .16s ease;
+  }
+  .dw-tab:hover{color:#262626}
+  .dw-tab[aria-selected="true"]{font-weight:600;color:#262626}
+  .dw-tab[aria-selected="true"]::after{
+    content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;
+    background:var(--gold-5);
+  }
+
+  /* 页签面板 */
+  .dw-panel[hidden]{display:none}
+  /* 状态 / 来源列内容与表头一致左对齐，标签跟随单元格左边界 */
+  .dw-cell-c{text-align:left}
+  .dw-cell-c .src,.dw-cell-c .dw-st{margin:0}
+  .dw-sub{display:block;margin-top:2px;font-size:12px;line-height:1.7;color:var(--muted-2)}
+
+  @media (max-width:640px){
+    .dw{width:100%}
+    .dw-head,.dw-body{padding-left:14px;padding-right:14px}
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1280px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  @media (max-width:1024px){
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:640px){
+    .kpis{grid-template-columns:1fr}
+    .date-input{flex:1}
+    .brand{flex-wrap:wrap;gap:2px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap">
+</head>
+<body>
+<div class="page">
+
+  <!-- ================= top bar ================= -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>年金费用预估看板</h1>
+      <span class="meta-date" id="metaDate">数据统计日期 2026-11-10</span>
+    </div>
+  </header>
+
+  <!-- ================= KPI ================= -->
+  <section class="kpis" aria-label="总体指标">
+    <!-- 合同总数 -->
+    <article class="kpi" data-tone="blue" data-st="all" role="button" tabindex="0" aria-pressed="true" aria-label="筛选全部合同">
+      <div class="kpi-ico" aria-hidden="true">
+        <img src="img/kpi/doc.png" alt="" width="44" height="44" loading="eager" decoding="async">
+      </div>
+      <div class="kpi-body">
+        <div class="kpi-label">合同总数</div>
+        <div class="kpi-value">
+          <strong>53</strong>
+          <span class="kpi-delta">较上期 <b>+4</b></span>
+        </div>
+      </div>
+      <div class="kpi-ring" role="img" aria-label="状态占比约 60%">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="track" cx="22" cy="22" r="16" fill="none" stroke-width="6"/>
+          <circle class="fill" cx="22" cy="22" r="16" fill="none" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="100.5" stroke-dashoffset="25.2"/>
+        </svg>
+      </div>
+    </article>
+
+    <!-- 未达标 -->
+    <article class="kpi" data-tone="orange" data-st="pending" role="button" tabindex="0" aria-pressed="false" aria-label="筛选未达标合同">
+      <div class="kpi-ico" aria-hidden="true">
+        <img src="img/kpi/alert.png" alt="" width="44" height="44" loading="eager" decoding="async">
+      </div>
+      <div class="kpi-body">
+        <div class="kpi-label">未达标</div>
+        <div class="kpi-value">
+          <strong>20</strong>
+          <span class="kpi-delta">占比 37.7%</span>
+        </div>
+      </div>
+      <div class="kpi-ring" role="img" aria-label="占比 37.7%">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="track" cx="22" cy="22" r="16" fill="none" stroke-width="6"/>
+          <circle class="fill" cx="22" cy="22" r="16" fill="none" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="100.5" stroke-dashoffset="62.6"/>
+        </svg>
+      </div>
+    </article>
+
+    <!-- 达标边缘 -->
+    <article class="kpi" data-tone="cyan" data-st="edge" role="button" tabindex="0" aria-pressed="false" aria-label="筛选达标边缘合同">
+      <div class="kpi-ico" aria-hidden="true">
+        <img src="img/kpi/gauge.png" alt="" width="44" height="44" loading="eager" decoding="async">
+      </div>
+      <div class="kpi-body">
+        <div class="kpi-label">达标边缘</div>
+        <div class="kpi-value">
+          <strong>11</strong>
+          <span class="kpi-delta">占比 20.8%</span>
+        </div>
+      </div>
+      <div class="kpi-ring" role="img" aria-label="占比 20.8%">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="track" cx="22" cy="22" r="16" fill="none" stroke-width="6"/>
+          <circle class="fill" cx="22" cy="22" r="16" fill="none" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="100.5" stroke-dashoffset="79.6"/>
+        </svg>
+      </div>
+    </article>
+
+    <!-- 已达标 -->
+    <article class="kpi" data-tone="green" data-st="done" role="button" tabindex="0" aria-pressed="false" aria-label="筛选已达标合同">
+      <div class="kpi-ico" aria-hidden="true">
+        <img src="img/kpi/check.png" alt="" width="44" height="44" loading="eager" decoding="async">
+      </div>
+      <div class="kpi-body">
+        <div class="kpi-label">已达标</div>
+        <div class="kpi-value">
+          <strong>16</strong>
+          <span class="kpi-delta">占比 30.2%</span>
+        </div>
+      </div>
+      <div class="kpi-ring" role="img" aria-label="占比 30.2%">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="track" cx="22" cy="22" r="16" fill="none" stroke-width="6"/>
+          <circle class="fill" cx="22" cy="22" r="16" fill="none" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="100.5" stroke-dashoffset="70.1"/>
+        </svg>
+      </div>
+    </article>
+
+    <!-- 可冲抵 -->
+    <article class="kpi" data-tone="violet" data-st="offset" role="button" tabindex="0" aria-pressed="false" aria-label="筛选可冲抵合同">
+      <div class="kpi-ico" aria-hidden="true">
+        <img src="img/kpi/growth.png" alt="" width="44" height="44" loading="eager" decoding="async">
+      </div>
+      <div class="kpi-body">
+        <div class="kpi-label">可冲抵</div>
+        <div class="kpi-value">
+          <strong>6</strong>
+          <span class="kpi-delta">占比 11.3%</span>
+        </div>
+      </div>
+      <div class="kpi-ring" role="img" aria-label="占比 11.3%">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="track" cx="22" cy="22" r="16" fill="none" stroke-width="6"/>
+          <circle class="fill" cx="22" cy="22" r="16" fill="none" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="100.5" stroke-dashoffset="89.1"/>
+        </svg>
+      </div>
+    </article>
+  </section>
+
+  <!-- ================= table panel ================= -->
+  <section class="panel" aria-label="合同费用预估">
+    <!-- 页面级筛选行：合同名称搜索 / 评估基准日 / 达标状态多选（名称统一外置在控件左侧） -->
+    <div class="filters" role="search" aria-label="合同筛选">
+      <div class="fl-field">
+        <label class="fl-lb" for="flName">合同名称</label>
+        <div class="search fl-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+          <input id="flName" type="search" placeholder="请输入合同名称" aria-label="合同名称" autocomplete="off" />
+          <button class="q-clear" id="flNameClear" type="button" aria-label="清空合同名称" hidden><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+      </div>
+
+      <div class="fl-field">
+        <label class="fl-lb" for="flAsOf" title="费率与收益按该日测算；起息日晚于该日的合同视为未生效">评估基准日</label>
+        <div class="date-input fl-date" title="费率与收益按该日测算；起息日晚于该日的合同视为未生效，待生效后再计提">
+          <input id="flAsOf" type="date" aria-label="评估基准日：费率与收益按该日测算" />
+        </div>
+      </div>
+
+      <div class="fl-field">
+        <span class="fl-lb" id="flStatusLb">达标状态</span>
+        <button class="fl-select" id="flStatus" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="达标状态筛选，当前全部">
+          <span class="val" id="flStatusVal" data-empty="1">全部</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="tabs-bar">
+      <div class="tabs" role="tablist" aria-label="计算路径" id="tabs"></div>
+      <button class="tab-more" id="tabMore" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="更多计算路径" hidden>
+        <span id="tabMoreLabel">…</span>
+      </button>
+    </div>
+
+    <!-- 公式条：随选中的计算路径切换，「全部」不展示 -->
+    <div class="formula-bar" aria-live="polite" hidden>
+      <div class="fb-head">
+        <h3 class="fb-title" id="fbTitle">全部合同汇总口径</h3>
+        <span class="fb-tag">
+          <span class="fb-fx" aria-hidden="true">fx</span>
+          <span class="fb-code" id="fbCode">ALL</span>
+        </span>
+        <p class="fb-desc" id="fbDesc">各类计算路径分别计提后汇总，分类之间互不抵扣</p>
+      </div>
+      <ol class="fb-list" id="fbList"></ol>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">合同费用预估明细，共 53 条</caption>
+        <thead>
+          <tr>
+            <th scope="col"><div class="th-op"><span>合同名</span><button class="th-btn" id="qBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="搜索合同名" title="搜索合同名"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button></div></th>
+            <th scope="col"><div class="th-op"><span>预估期间</span><button class="th-btn fbtn" type="button" data-fcol="period" aria-haspopup="dialog" aria-expanded="false" aria-label="预估期间筛选，当前全部" title="预估期间：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
+            <th scope="col" data-sort="prem" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">期初净值<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn fbtn" type="button" data-fcol="prem" aria-haspopup="dialog" aria-expanded="false" aria-label="期初净值筛选，当前全部" title="期初净值：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
+            <th scope="col" data-sort="gain" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">期末净值<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn fbtn" type="button" data-fcol="gain" aria-haspopup="dialog" aria-expanded="false" aria-label="期末净值筛选，当前全部" title="期末净值：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
+            <th scope="col" data-sort="ref" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">基准利率/行情<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn fbtn" type="button" data-fcol="ref" aria-haspopup="dialog" aria-expanded="false" aria-label="基准利率/行情筛选，当前全部" title="基准利率/行情：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
+            <th scope="col" data-sort="params" aria-sort="none"><button class="th-sort" type="button">参数状态<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button></th>
+            <th scope="col" data-sort="base" aria-sort="none"><button class="th-sort" type="button">预估基本管理费（元）<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button></th>
+            <th scope="col" data-sort="perf" aria-sort="none"><button class="th-sort" type="button">预估业绩报酬（元）<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button></th>
+            <th scope="col" data-sort="total" aria-sort="none"><button class="th-sort" type="button">合计（元）<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button></th>
+            <th scope="col"><div class="th-op"><span>计算路径</span><button class="th-btn" id="pathBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="计算路径筛选，当前全部" title="计算路径：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
+            <th scope="col" data-sort="rate" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">已实现利率<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn th-tip" type="button" aria-expanded="false" aria-label="已实现利率口径说明" title="已实现利率口径说明" data-title="已实现利率" data-tip="期末／期初推算，口径随合同判档"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.35 6.25a1.75 1.75 0 1 1 2.42 1.62c-.42.19-.62.48-.62.92v.26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8.05" cy="11.5" r="1" fill="currentColor"/></svg></button></div></th>
+            <th scope="col" data-sort="dist" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">达标距离<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn th-tip" type="button" aria-expanded="false" aria-label="达标距离口径说明" title="达标距离口径说明" data-title="达标距离" data-tip="目标名称 · 目标利率 · 缺口pp，悬浮含缺口金额"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.35 6.25a1.75 1.75 0 1 1 2.42 1.62c-.42.19-.62.48-.62.92v.26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8.05" cy="11.5" r="1" fill="currentColor"/></svg></button></div></th>
+            <th scope="col"><div class="th-op"><span>达标状态</span><button class="th-btn" id="statusBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="达标状态筛选，当前全部状态" title="达标状态：全部状态"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr>
+            <td><a class="link" href="#">中国人寿保险（集团）公司企业年金计划<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
+            <td><span class="range">2026/09/12<i>～</i>2027/09/10</span></td>
+            <td><span class="money">100,000,000</span></td>
+            <td><span class="money">107,855,342</span></td>
+            <td class="ref">
+              <span class="txt" title="年化基准 3.5%，阈值 r1/r2 …">年化基准 <b>3.5%</b><em>，阈值 r1/r2…</em></span>
+            </td>
+            <td>
+              <span class="params" data-s="pending">
+                <span class="frac">7/9</span>
+                <span class="sr-only">7 项待补齐</span>
+              </span>
+            </td>
+            <td><span class="money">252,498</span></td>
+            <td><span class="chip" data-s="pending"><span class="pt" aria-hidden="true"></span>未达标</span></td>
+          </tr>
+
+          <tr>
+            <td><a class="link" href="#">广东省环保集团有限公司企业年金计划<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
+            <td><span class="range">2026/09/12<i>～</i>2027/09/10</span></td>
+            <td><span class="money">100,000,000</span></td>
+            <td><span class="money">102,843,836</span></td>
+            <td class="ref">
+              <span class="txt" title="年化基准 3.5%，阈值 r1/r2 …">年化基准 <b>3.5%</b><em>，阈值 r1/r2…</em></span>
+            </td>
+            <td>
+              <span class="params" data-s="pending">
+                <span class="frac">7/9</span>
+                <span class="sr-only">7 项待补齐</span>
+              </span>
+            </td>
+            <td><span class="money">197,268</span></td>
+            <td><span class="chip" data-s="edge"><span class="pt" aria-hidden="true"></span>达标边缘</span></td>
+          </tr>
+
+          <tr>
+            <td><a class="link" href="#">广西能源集团有限公司企业年金计划<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
+            <td><span class="range">2026/09/12<i>～</i>2027/09/10</span></td>
+            <td><span class="money">100,000,000</span></td>
+            <td><span class="money muted">待人工审核</span></td>
+            <td class="ref">
+              <span class="txt" title="年化基准 3.75%（合同期按 …）">年化基准 <b>3.75%</b><em>（合同期按…</em></span>
+            </td>
+            <td>
+              <span class="params" data-s="done">
+                <span class="frac">9/9</span>
+                <span class="sr-only">参数齐全</span>
+              </span>
+            </td>
+            <td><span class="money muted">—</span></td>
+            <td><span class="chip" data-s="done"><span class="pt" aria-hidden="true"></span>已达标</span></td>
+          </tr>
+
+          <tr>
+            <td><a class="link" href="#">广州地铁集团有限公司企业年金计划<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
+            <td><span class="range">2026/09/12<i>～</i>2027/09/10</span></td>
+            <td><span class="money">100,000,000</span></td>
+            <td><span class="money">102,867,178</span></td>
+            <td class="ref">
+              <span class="txt" title="权益类组合 年度基准 4.0% …">权益类组合 年度基准 <b>4.0%</b><em>…</em></span>
+            </td>
+            <td>
+              <span class="params" data-s="pending">
+                <span class="frac">7/9</span>
+                <span class="sr-only">7 项待补齐</span>
+              </span>
+            </td>
+            <td><span class="money">199,892</span></td>
+            <td><span class="chip" data-s="offset"><span class="pt" aria-hidden="true"></span>可冲抵</span></td>
+          </tr>
+
+          <tr>
+            <td><a class="link" href="#">珠海格力集团有限公司企业年金计划<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
+            <td><span class="range">2026/09/12<i>～</i>2027/09/10</span></td>
+            <td><span class="money">100,000,000</span></td>
+            <td><span class="money">104,193,863</span></td>
+            <td class="ref">
+              <span class="txt" title="3.75%（年化 R）+ Bn=Σ(t…">3.75%（年化 R）+ Bn=Σ(t…</span>
+            </td>
+            <td>
+              <span class="params" data-s="done">
+                <span class="frac">9/9</span>
+                <span class="sr-only">参数齐全</span>
+              </span>
+            </td>
+            <td><span class="money">233,426</span></td>
+            <td><span class="chip" data-s="none"><span class="pt" aria-hidden="true"></span>—</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="empty-block" id="emptyBlock" hidden>
+        <img src="vendor/empty-svg/search.svg" alt="" width="108" height="108" decoding="async">
+        <p>当前筛选条件下暂无合同</p>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- 合计与分页：独立于表格面板，不被面板包覆 -->
+  <div class="panel-foot">
+    <div class="pager" id="pager">
+      <button class="size" type="button">每页 10 条
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <button class="pg nav" type="button" disabled aria-label="上一页">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button class="pg" type="button" aria-current="page">1</button>
+      <button class="pg" type="button">2</button>
+      <button class="pg" type="button">3</button>
+      <button class="pg" type="button">4</button>
+      <button class="pg" type="button">5</button>
+      <span class="gap" aria-hidden="true">…</span>
+      <button class="pg" type="button">6</button>
+      <button class="pg nav" type="button" aria-label="下一页">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 表头「合同名」搜索浮层 ================= -->
+<div class="tf-pop is-search" id="searchPop" role="dialog" aria-label="搜索合同名">
+  <div class="search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+    <input id="qInput" type="search" placeholder="搜索合同名" aria-label="搜索合同名" autocomplete="off" />
+    <button class="q-clear" id="qClear" type="button" aria-label="清空搜索" hidden><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="pop-actions">
+    <button class="btn" type="button" id="qReset">重置</button>
+    <button class="btn btn-primary" type="button" id="qGo"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>搜索</button>
+  </div>
+</div>
+
+<!-- ================= 合同详情侧拉抽屉 ================= -->
+<div class="dw-mask" id="dwMask"></div>
+<aside class="dw" id="dwPanel" role="dialog" aria-modal="true" aria-labelledby="dwName" aria-hidden="true">
+  <header class="dw-head">
+    <div class="dw-head-main">
+      <h2 class="dw-name" id="dwName">合同详情</h2>
+      <div class="dw-eyebrow">
+        <span class="path" id="dwPath">合同期总额控制</span>
+        <span class="chip" id="dwChip" data-s="pending"><span class="pt" aria-hidden="true"></span>未达标</span>
+      </div>
+    </div>
+    <button class="dw-close" id="dwClose" type="button" aria-label="关闭合同详情">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <div class="dw-body" id="dwBody"></div>
+</aside>
+
+<script>
+  // 计算路径口径：tab 只保留「全部 + 4 类计算路径」，公式条文案集中在 PATH_RULES
+  const PATH_ORDER = ['ALL', 'tiered', 'rated', 'fixed', 'cap'];
+  const PATH_NAME = {
+    ALL: '全部',
+    tiered: '超基准分档收业绩',
+    rated: '收益率定档收费',
+    fixed: '只收固定管理费',
+    cap: '合同期总额控制'
+  };
+  const PATH_RULES = {
+    ALL: {
+      title: '全部合同汇总口径',
+      desc: '各类计算路径分别计提后汇总，分类之间互不抵扣',
+      eq: 'P<sub>all</sub> = Σ<sub>i</sub> P<sub>i</sub>，<span class="cn">其中</span> P<sub>i</sub> <span class="cn">为第</span> i <span class="cn">类合同的计提额</span>'
+    },
+    tiered: {
+      title: '超基准分档收业绩',
+      desc: '收益超过业绩基准才收业绩报酬，超得越多档位越高；全年费用合计不超上限',
+      eqs: [
+        { name: '基准倍数分档计提', f: ['M = V̄ × U × d / D', 'Y = Σ<sub>k</sub> E<sub>k</sub> × Y<sub>k</sub>', 'M + Y ≤ V̄ × c'] },
+        { name: '超额收益分段计提 + 管理费调减封顶', f: ['Y = Σ<sub>k</sub> E<sub>k</sub> × Y<sub>k</sub>', 'E<sub>k</sub> = seg(A<sub>n</sub> − B<sub>n</sub>)', 'M ≤ M<sub>max</sub> − over'] },
+        { name: '易除 / 不易除养老金产品双口径取低', f: ['Y = min(M<sub>1</sub>, M<sub>2</sub>)', 'M + Y ≤ L'] }
+      ]
+    },
+    rated: {
+      title: '收益率定档收费',
+      desc: '按已实现收益率落在哪一档直接取该档费率，不分超额段累进',
+      eqs: [
+        { name: '按收益率档位直取费率', f: ['P = Σ<sub>m</sub> A<sub>m</sub> × y<sub>m</sub>', '<span class="cn">档位费率</span> y<sub>m</sub> = f(r<sub>m</sub>)<span class="cn">，r 为当期收益率</span>'] }
+      ]
+    },
+    fixed: {
+      title: '只收固定管理费',
+      desc: '不计提业绩报酬，仅按日均净值收取固定基本管理费',
+      eqs: [
+        { name: '不计提业绩报酬', f: ['P = 0', '<span class="cn">基本管理费</span> M = V × U × d / D'] }
+      ]
+    },
+    cap: {
+      title: '合同期总额控制',
+      desc: '按合同期费用总额上限控制计提节奏，先控总额再分摊到区间',
+      eqs: [
+        { name: '合同期费用总额上限控制', f: ['Σ<sub>k</sub> (M<sub>k</sub> + P<sub>k</sub>) ≤ L<span class="cn">，</span> L <span class="cn">为合同期费用总额上限</span>'] }
+      ]
+    }
+  };
+
+  // tab 顺序即计算路径顺序；未列入的不会出现在 tab 条与「更多」面板（现固定为 4 类）
+
+  // 参数就绪清单：点击表格「参数状态」胶囊后气泡展示的 16 键参数
+  const PARAM_KEYS = [
+    ['baseFeeRate', '基本费率'], ['perfRate', '业绩费率'], ['perfRateStructure', '业绩结构'],
+    ['feeCalcBase', '计费基数'], ['benchmarkRate', '基准利率'], ['perfPayTerms', '业绩支付'],
+    ['baseFeePayTerms', '管理费支付'], ['feeCapRate', '封顶费率'], ['feeCapFormula', '封顶公式'],
+    ['prorationRule', '天数折算'], ['perfCalcStartDate', '起算日'], ['periodOpenNAV_rule', '期初净值规则'],
+    ['perfCalcEndDate', '截止日'], ['feeCapBase', '封顶基数'], ['navAdjustRule', '净值调整规则'],
+    ['carryForwardRule', '结转规则']
+  ];
+  // 待确认参数的取用顺序（演示口径）：缺几项就从这里取前几项
+  const PARAM_PENDING = ['benchmarkRate', 'perfPayTerms', 'feeCapFormula', 'carryForwardRule'];
+  const PARAM_TOTAL = PARAM_KEYS.length;
+
+  // 数据里的 frac 以 9 项为基线，展示统一换算为 16 键：7/9→12/16、8/9→14/16、9/9→16/16
+  function paramState(c) {
+    const [ok, total] = c.frac.split('/').map(Number);
+    const ready = Math.round(ok / total * PARAM_TOTAL);
+    const pending = new Set(PARAM_PENDING.slice(0, PARAM_TOTAL - ready));
+    return {ready, list: PARAM_KEYS.map(([k, name]) => ({k, name, ok: !pending.has(k)}))};
+  }
+
+  // ---------- 演示数据（编造，仅用于看板渲染） ----------
+  const PAGE_SIZE = 10;
+  const DATA_DAY = '2026-11-10';   // 数据统计截止日：净值/费率数据只到这天，评估基准日不得超过它
+  const todayISO = () => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  // 抽屉折算计提天数/年度的口径：原顶栏「查询日」已并入评估基准日
+  const queryDay = () => asOf || todayISO();
+  const CHIP = {pending:'未达标', edge:'达标边缘', done:'已达标', offset:'可冲抵', none:'—'};
+  const CONTRACTS = [
+    {n:'中国人寿保险（集团）公司企业年金计划',prf:'PRF-TR-M',d:'2026-03-12',prem:100000000,gain:107855342,rate:'3.5%',kind:'y',frac:'7/9',st:'pending',fee:252498},
+    {n:'国家电网有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-01-05',prem:260000000,gain:279100000,rate:'3.5%',kind:'y',frac:'7/9',st:'pending',fee:610000},
+    {n:'中国石油天然气集团企业年金计划',prf:'PRF-TR-M',d:'2026-02-09',prem:320000000,gain:342100000,rate:'3.75%',kind:'y',frac:'7/9',st:'pending',fee:705000},
+    {n:'中国建设银行股份有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-01-20',prem:180000000,gain:191860000,rate:'3.5%',kind:'y',frac:'9/9',st:'edge',fee:392000},
+    {n:'中国移动通信集团企业年金计划',prf:'PRF-TR-M',d:'2026-03-01',prem:210000000,gain:224900000,rate:'4.0%',kind:'y',frac:'7/9',st:'pending',fee:465000},
+    {n:'中国海洋石油集团企业年金计划',prf:'PRF-TR-M',d:'2026-04-02',prem:150000000,gain:159900000,rate:'3.5%',kind:'y',frac:'9/9',st:'edge',fee:330000},
+    {n:'中国铁路工程集团企业年金计划',prf:'PRF-TR-M',d:'2026-02-18',prem:120000000,gain:128100000,rate:'3.75%',kind:'y',frac:'7/9',st:'pending',fee:264000},
+    {n:'中国建筑股份有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-03-25',prem:175000000,gain:null,rate:'3.5%',kind:'y',frac:'7/9',st:'pending',fee:385000,periodNote:'超出合同未期，结束于 2024/08/09'},
+    {n:'中国华能集团企业年金计划',prf:'PRF-TR-M',d:'2026-01-12',prem:null,gain:102400000,rate:'4.0%',kind:'y',frac:'9/9',st:'edge',fee:210000,periodNote:'合同未生效，生效于 2027/08/09'},
+    {n:'中国中化集团有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-04-18',prem:88000000,gain:93700000,rate:'3.5%',kind:'y',frac:'7/9',st:'pending',fee:192000},
+    {n:'中国五矿集团企业年金计划',prf:'PRF-TR-M',d:'2026-02-26',prem:134000000,gain:142900000,rate:'3.75%',kind:'y',frac:'7/9',st:'pending',fee:296000},
+    {n:'招商局集团有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-01-08',prem:145000000,gain:155800000,rate:'3.5%',kind:'y',frac:'9/9',st:'done',fee:322000},
+    {n:'华润股份有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-03-16',prem:168000000,gain:180600000,rate:'3.5%',kind:'y',frac:'9/9',st:'done',fee:371000},
+    {n:'中国远洋海运集团企业年金计划',prf:'PRF-TR-M',d:'2026-05-06',prem:92000000,gain:97700000,rate:'3.75%',kind:'y',frac:'7/9',st:'pending',fee:201000},
+    {n:'中国中车集团有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-03-09',prem:111000000,gain:118300000,rate:'3.5%',kind:'y',frac:'9/9',st:'edge',fee:244000},
+    {n:'中国建材集团有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-04-14',prem:76000000,gain:80500000,rate:'3.5%',kind:'y',frac:'7/9',st:'pending',fee:166000},
+    {n:'中国电子科技集团企业年金计划',prf:'PRF-TR-M',d:'2026-02-02',prem:129000000,gain:138400000,rate:'4.0%',kind:'y',frac:'9/9',st:'done',fee:286000},
+    {n:'中国航天科技集团企业年金计划',prf:'PRF-TR-M',d:'2026-05-19',prem:84000000,gain:89000000,rate:'3.75%',kind:'y',frac:'7/9',st:'pending',fee:184000},
+    {n:'中国船舶集团有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-04-08',prem:103000000,gain:109600000,rate:'3.5%',kind:'y',frac:'7/9',st:'pending',fee:226000},
+    {n:'中国南方电网有限责任公司企业年金计划',prf:'PRF-TR-M',d:'2026-01-26',prem:118000000,gain:125800000,rate:'3.5%',kind:'y',frac:'9/9',st:'edge',fee:259000},
+    {n:'广西能源集团有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-02-11',prem:180000000,gain:null,rate:'3.75%',kind:'y',frac:'9/9',st:'done',fee:null},
+    {n:'中国农业银行股份有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-03-03',prem:208000000,gain:222900000,rate:'3.75%',kind:'y',frac:'9/9',st:'done',fee:459000},
+    {n:'广东省环保集团有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-04-21',prem:192000000,gain:205000000,rate:'3.5%',kind:'y',frac:'9/9',st:'edge',fee:425000},
+
+    {n:'中国南方航空集团企业年金计划',prf:'PRF-S-S',d:'2026-02-06',prem:64000000,gain:68400000,rate:'0.30%',kind:'s',frac:'9/9',st:'done',fee:143000},
+    {n:'中国东方航空集团企业年金计划',prf:'PRF-S-S',d:'2026-03-19',prem:58000000,gain:null,rate:'0.30%',kind:'s',frac:'9/9',st:'edge',fee:129000},
+    {n:'中国兵器工业集团企业年金计划',prf:'PRF-S-S',d:'2026-04-11',prem:73000000,gain:77200000,rate:'0.35%',kind:'s',frac:'7/9',st:'pending',fee:161000},
+    {n:'中国铝业集团有限公司企业年金计划',prf:'PRF-S-S',d:'2026-05-12',prem:51000000,gain:53900000,rate:'0.30%',kind:'s',frac:'7/9',st:'pending',fee:112000},
+    {n:'国家能源投资集团企业年金计划',prf:'PRF-S-S',d:'2026-01-15',prem:156000000,gain:166900000,rate:'0.25%',kind:'s',frac:'9/9',st:'done',fee:349000},
+    {n:'中国通用技术集团企业年金计划',prf:'PRF-S-S',d:'2026-03-27',prem:42000000,gain:44300000,rate:'0.30%',kind:'s',frac:'8/9',st:'pending',fee:92000},
+    {n:'中国保利集团有限公司企业年金计划',prf:'PRF-S-S',d:'2026-02-20',prem:98000000,gain:104900000,rate:'0.25%',kind:'s',frac:'9/9',st:'done',fee:219000},
+    {n:'中国诚通控股集团企业年金计划',prf:'PRF-S-S',d:'2026-04-29',prem:37000000,gain:39100000,rate:'0.30%',kind:'s',frac:'8/9',st:'pending',fee:81000},
+    {n:'中国国新控股有限责任公司企业年金计划',prf:'PRF-S-S',d:'2026-01-30',prem:89000000,gain:95300000,rate:'0.25%',kind:'s',frac:'9/9',st:'done',fee:199000},
+    {n:'中国旅游集团公司企业年金计划',prf:'PRF-S-S',d:'2026-05-08',prem:33000000,gain:34800000,rate:'0.35%',kind:'s',frac:'7/9',st:'pending',fee:72000},
+    {n:'国家开发投资集团企业年金计划',prf:'PRF-S-S',d:'2026-03-11',prem:76000000,gain:81300000,rate:'0.25%',kind:'s',frac:'9/9',st:'done',fee:170000},
+    {n:'中国节能环保集团企业年金计划',prf:'PRF-S-S',d:'2026-04-03',prem:45000000,gain:47400000,rate:'0.30%',kind:'s',frac:'8/9',st:'pending',fee:99000},
+    {n:'中国中煤能源集团企业年金计划',prf:'PRF-S-S',d:'2026-02-24',prem:61000000,gain:65300000,rate:'0.25%',kind:'s',frac:'9/9',st:'done',fee:136000},
+    {n:'中国邮政集团有限公司企业年金计划',prf:'PRF-S-S',d:'2026-03-06',prem:128000000,gain:136600000,rate:'0.30%',kind:'s',frac:'9/9',st:'edge',fee:285000},
+
+    {n:'中国烟草总公司企业年金计划',prf:'PRF-TM-M',d:'2026-01-09',prem:240000000,gain:258700000,rate:'0.28%',kind:'m',frac:'9/9',st:'done',fee:541000},
+    {n:'中国中烟工业有限责任公司企业年金计划',prf:'PRF-TM-M',d:'2026-04-16',prem:130000000,gain:139100000,rate:'0.28%',kind:'m',frac:'7/9',st:'pending',fee:291000},
+    {n:'中国出版集团企业年金计划',prf:'PRF-TM-M',d:'2026-02-27',prem:48000000,gain:51400000,rate:'0.30%',kind:'m',frac:'9/9',st:'edge',fee:107000},
+    {n:'中国医药集团企业年金计划',prf:'PRF-TM-M',d:'2026-05-15',prem:69000000,gain:73500000,rate:'0.30%',kind:'m',frac:'7/9',st:'pending',fee:154000},
+
+    {n:'中国南方电网调峰调频发电公司企业年金计划',prf:'PRF-AA-W',d:'2026-03-23',prem:57000000,gain:61100000,rate:'0.32%',kind:'nav',frac:'9/9',st:'done',fee:128000},
+    {n:'中国东方电气集团企业年金计划',prf:'PRF-AA-W',d:'2026-04-06',prem:44000000,gain:47600000,rate:'0.32%',kind:'nav',frac:'9/9',st:'offset',fee:100000},
+    {n:'中国第一汽车集团企业年金计划',prf:'PRF-AA-W',d:'2026-02-13',prem:115000000,gain:124500000,rate:'0.30%',kind:'nav',frac:'9/9',st:'offset',fee:261000},
+
+    {n:'中国核工业集团企业年金计划',prf:'PRF-N',d:'2026-01-19',prem:87000000,gain:92900000,rate:'—',kind:'n',frac:'9/9',st:'done',fee:0},
+    {n:'珠海格力集团有限公司企业年金计划',prf:'PRF-N',d:'2026-03-30',prem:99000000,gain:106300000,rate:'—',kind:'n',frac:'9/9',st:'offset',fee:0},
+    {n:'中国电子信息产业集团企业年金计划',prf:'PRF-N',d:'2026-05-21',prem:null,gain:null,rate:'—',kind:'n',frac:'9/9',st:'done',fee:0},
+
+    {n:'中国石油化工集团企业年金计划',prf:'PRF-TR-M-DM',d:'2026-02-05',prem:285000000,gain:306900000,rate:'6.0%',kind:'d',frac:'9/9',st:'offset',fee:642000},
+    {n:'中国华电集团企业年金计划',prf:'PRF-TR-M-DM',d:'2026-04-24',prem:102000000,gain:109700000,rate:'5.5%',kind:'d',frac:'9/9',st:'offset',fee:230000},
+
+    {n:'中国大唐集团企业年金计划',prf:'PRF-AA-M',d:'2026-03-14',prem:81000000,gain:87200000,rate:'3.5%',kind:'y',frac:'9/9',st:'offset',fee:182000},
+    {n:'中国长江三峡集团企业年金计划',prf:'PRF-AA-M',d:'2026-01-23',prem:172000000,gain:184300000,rate:'3.75%',kind:'y',frac:'7/9',st:'edge',fee:386000},
+    {n:'广州地铁集团有限公司企业年金计划',prf:'PRF-G',d:'2026-04-01',prem:137000000,gain:146500000,rate:'4.0%',kind:'e',frac:'9/9',st:'edge',fee:305000},
+    {n:'中国铁建股份有限公司企业年金计划',prf:'PRF-G',d:'2026-05-04',prem:148000000,gain:158600000,rate:'3.75%',kind:'y',frac:'9/9',st:'done',fee:330000},
+
+    {n:'中国电子投资控股有限公司企业年金计划',prf:'PRF-TR-Q',d:'2026-01-14',prem:124000000,gain:133800000,rate:'3.5%',kind:'y',frac:'9/9',st:'done',fee:276000},
+    {n:'中国铁塔股份有限公司企业年金计划',prf:'PRF-TR-Q',d:'2026-03-18',prem:96000000,gain:102600000,rate:'3.75%',kind:'y',frac:'7/9',st:'pending',fee:211000},
+    {n:'中国盐业集团有限公司企业年金计划',prf:'PRF-TR-Q',d:'2026-05-09',prem:78000000,gain:83100000,rate:'3.5%',kind:'y',frac:'9/9',st:'edge',fee:172000},
+
+    {n:'中国物流集团有限公司企业年金计划',prf:'PRF-S-M',d:'2026-02-10',prem:66000000,gain:70300000,rate:'0.28%',kind:'s',frac:'9/9',st:'done',fee:146000},
+    {n:'中国稀土集团有限公司企业年金计划',prf:'PRF-S-M',d:'2026-04-07',prem:54000000,gain:57300000,rate:'0.30%',kind:'s',frac:'9/9',st:'edge',fee:120000},
+
+    {n:'中国信息通信科技集团企业年金计划',prf:'PRF-S-W',d:'2026-03-05',prem:82000000,gain:87200000,rate:'0.32%',kind:'s',frac:'8/9',st:'pending',fee:181000},
+
+    {n:'中国安能建设集团企业年金计划',prf:'PRF-TM-Q',d:'2026-01-29',prem:108000000,gain:115700000,rate:'0.26%',kind:'m',frac:'9/9',st:'done',fee:238000},
+    {n:'中国广核集团有限公司企业年金计划',prf:'PRF-TM-Q',d:'2026-04-22',prem:152000000,gain:161600000,rate:'0.28%',kind:'m',frac:'7/9',st:'pending',fee:334000},
+
+    {n:'中国商用飞机有限责任公司企业年金计划',prf:'PRF-AA-D',d:'2026-02-14',prem:59000000,gain:62900000,rate:'0.31%',kind:'nav',frac:'9/9',st:'offset',fee:129000},
+    {n:'中国航空油料集团有限公司企业年金计划',prf:'PRF-AA-D',d:'2026-05-02',prem:74000000,gain:78900000,rate:'0.29%',kind:'nav',frac:'9/9',st:'done',fee:162000},
+
+    {n:'中国储备粮管理集团企业年金计划',prf:'PRF-N-D',d:'2026-03-21',prem:131000000,gain:139800000,rate:'—',kind:'n',frac:'9/9',st:'done',fee:0},
+    {n:'中国印刷集团有限公司企业年金计划',prf:'PRF-N-D',d:'2026-01-16',prem:47000000,gain:50200000,rate:'—',kind:'n',frac:'9/9',st:'offset',fee:0},
+
+    {n:'中国航空集团有限公司企业年金计划',prf:'PRF-TR-M-H',d:'2026-02-19',prem:196000000,gain:211700000,rate:'4.0%',kind:'y',frac:'9/9',st:'done',fee:436000},
+    {n:'中国联合网络通信集团企业年金计划',prf:'PRF-TR-M-H',d:'2026-04-13',prem:174000000,gain:186100000,rate:'3.75%',kind:'y',frac:'7/9',st:'edge',fee:384000}
+  ];
+
+  const fmt = n => Number(n).toLocaleString('en-US');
+  const tbody = document.getElementById('tbody');
+  const pager = document.getElementById('pager');
+  const capEl = document.querySelector('.table-wrap caption');
+  const tableEl = document.querySelector('.table-wrap table');
+  const emptyBlock = document.getElementById('emptyBlock');
+  let curPrf = 'ALL';
+  const curStSel = new Set();   // 已选达标状态，空 = 全部
+  let curPage = 1;
+  let query = '';        // 合同名关键字（已小写）
+  let asOf = '';         // 评估基准日：费率与收益按该日测算；早于起息日的合同视为未生效
+  let sortKey = null;    // 当前排序字段，null 为默认顺序
+  let sortDir = 'asc';
+
+  // 评估基准日：合同起息日 d ≤ 基准日 才算已生效；未生效的合同仍留在列表里，按「未生效」展示且不计提
+  const asOfOn = c => !asOf || !c.d || c.d <= asOf;
+  const effNote = c => c.periodNote || (asOfOn(c) ? '' : `合同未生效，生效于 ${c.d.replace(/-/g, '/')}`);
+
+  // 达标状态：不计提（PRF-N）/ 待审核 / 基准日未生效的合同统一归 none，表格里显示「—」
+  const statusOf = c => (!asOfOn(c) || c.kind === 'n' || c.fee == null) ? 'none' : c.st;
+  const matchStatus = c => !curStSel.size || curStSel.has(statusOf(c));
+  const matchQuery = c => !query || c.n.toLowerCase().includes(query);
+
+  // 字段筛选（预估期间 / 期初净值 / 期末净值 / 基准利率/行情）：三项口径，空集 = 不筛
+  const FSTATUS_ORDER = ['ok', 'pending', 'na'];
+  const FSTATUS_NAME = {ok:'正常', pending:'待提供', na:'此合同不需要'};
+  const FCOL_NAME = {period:'预估期间', prem:'期初净值', gain:'期末净值', ref:'基准利率/行情'};
+  const navNotNeeded = c => c.kind === 's' || c.kind === 'n';
+  const FIELD_STATUS = {
+    period: c => !effNote(c) ? 'ok' : (/未生效/.test(effNote(c)) ? 'pending' : 'na'),
+    prem:   c => c.prem != null ? 'ok' : (navNotNeeded(c) ? 'na' : 'pending'),
+    gain:   c => c.gain != null ? 'ok' : (navNotNeeded(c) ? 'na' : 'pending'),
+    ref:    c => (c.kind === 'n' || c.rate === '—') ? 'na' : (c.rate == null ? 'pending' : 'ok')
+  };
+  const fieldSel = {period:new Set(), prem:new Set(), gain:new Set(), ref:new Set()};
+  const matchField = (key, c) => !fieldSel[key].size || fieldSel[key].has(FIELD_STATUS[key](c));
+  const matchFields = c => Object.keys(fieldSel).every(k => matchField(k, c));
+
+  // PRF 分类 × 达标状态 × 合同名关键字 × 字段状态，四者叠加
+  const filtered = () => CONTRACTS.filter(c => (curPrf === 'ALL' || pathOf(c) === curPrf) && matchStatus(c) && matchQuery(c) && matchFields(c));
+  const prfCount = key => CONTRACTS.filter(c => (key === 'ALL' || pathOf(c) === key) && matchStatus(c) && matchQuery(c)).length;
+
+  function refCell(c) {
+    const b = `<b>${c.rate}</b>`;
+    switch (c.kind) {
+      case 'y':   return {h:`年化基准 ${b}<em>，阈值 r1/r2…</em>`, t:`年化基准 ${c.rate}，阈值 r1/r2 …`};
+      case 'e':   return {h:`权益类组合 年度基准 ${b}<em>…</em>`, t:`权益类组合 年度基准 ${c.rate} …`};
+      case 's':   return {h:`固定费率 ${b}<em>，单一费率直接计提</em>`, t:`固定费率 ${c.rate}，单一费率直接计提`};
+      case 'm':   return {h:`月度阈值 ${b}<em>，按自然月分档</em>`, t:`月度阈值 ${c.rate}，按自然月分档`};
+      case 'nav': return {h:`日均净值 ${b}<em>，按持有天数折算</em>`, t:`日均净值 ${c.rate}，按持有天数折算`};
+      case 'd':   return {h:`${b}<em>，分档累进 + 递延兑现</em>`, t:`${c.rate}，分档累进 + 递延兑现`};
+      default:    return {h:`不计提<em>，仅参与规模统计</em>`, t:'不计提业绩报酬，仅参与规模统计'};
+    }
+  }
+
+  const PERF_RATIO = {done:1.06, offset:1.02, edge:0.94, pending:0.62};
+  const fmtPct = x => x.toFixed(2) + '%';
+  const DASH = '<span class="muted-text">—</span>';
+
+  // 计算路径：由合同计提方式（kind）决定，仅在合同期异常时改走总额控制（tab / 表格列 / 抽屉共用）
+  function pathOf(c) {
+    if (c.kind === 'n') return 'fixed';                              // 不计提业绩报酬
+    if (effNote(c)) return 'cap';                                    // 合同期异常 / 基准日未生效，改按合同期总额控制
+    if (c.kind === 'y' || c.kind === 'e' || c.kind === 'd') return 'tiered';  // 年化/权益基准、分档递进
+    return 'rated';                                                  // 单一费率 / 月度阈值 / 日均净值定档
+  }
+
+  // 基本管理费 / 业绩报酬 / 合计（待审核、不计提合同不展示）
+  function feeCells(c) {
+    if (!asOfOn(c) || c.fee == null || c.kind === 'n') return null;
+    const perf = Math.round(c.fee * (PERF_RATIO[c.st] || 0.7) / 100) * 100;
+    return {base: c.fee, perf, total: c.fee + perf};
+  }
+
+  // 已实现利率 / 达标距离：费率类按 3% 比较基准演示，分档按基准 1.5 倍
+  function rateCells(c) {
+    if (!asOfOn(c) || c.kind === 'n' || c.rate === '—') return null;
+    const r = (c.kind === 's' || c.kind === 'm' || c.kind === 'nav') ? 3 : parseFloat(c.rate);
+    const next = r * 1.5;
+    switch (c.st) {
+      case 'done':   return {v: fmtPct(r + 2.2), d: `已达 最高档 ${fmtPct(r * 2)}`, n: r + 2.2, pp: 99};
+      case 'offset': return {v: fmtPct(next - 0.06), d: `下一档 ${fmtPct(next)} · -0.06pp`, n: next - 0.06, pp: -0.06};
+      case 'edge':   return {v: fmtPct(next - 0.03), d: `下一档 ${fmtPct(next)} · -0.03pp`, n: next - 0.03, pp: -0.03};
+      default:       return {v: fmtPct(Math.max(r - 1.4, 0.5)), d: `最低计提标准 ${fmtPct(r)} · -1.40pp`, n: Math.max(r - 1.4, 0.5), pp: -1.4};
+    }
+  }
+
+  // 表头排序取值：数字列统一走这里，null / 不计提恒排最后
+  const SORT_FNS = {
+    prem:   c => c.prem,
+    gain:   c => c.gain,
+    ref:    c => { const v = parseFloat(c.rate); return Number.isNaN(v) ? null : v; },
+    params: c => paramState(c).ready,
+    base:   c => { const f = feeCells(c); return f ? f.base : null; },
+    perf:   c => { const f = feeCells(c); return f ? f.perf : null; },
+    total:  c => { const f = feeCells(c); return f ? f.total : null; },
+    rate:   c => { const r = rateCells(c); return r ? r.n : null; },
+    dist:   c => { const r = rateCells(c); return r ? r.pp : null; }
+  };
+
+  function sortedRows(rows) {
+    if (!sortKey) return rows;
+    const fn = SORT_FNS[sortKey];
+    return rows.slice().sort((a, b) => {
+      const va = fn(a), vb = fn(b);
+      if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1;
+      return sortDir === 'asc' ? va - vb : vb - va;
+    });
+  }
+
+  function rowHTML(c) {
+    const r = refCell(c);
+    const ps = paramState(c);
+    const full = ps.ready === PARAM_TOTAL;
+    // 净值两列：有值就显示金额；缺值才给占位——单一费率（s）/ 不计提（n）类不靠净值定档 → 此合同不需要，其余 → 待提供
+    const navNA = (c.kind === 's' || c.kind === 'n')
+      ? '<span class="na-text">此合同不需要</span>'
+      : '<span class="na-text">待提供</span>';
+    const navCell = v => v == null ? navNA : `<span class="money">${fmt(v)}</span>`;
+    const fe = feeCells(c);
+    const rc = rateCells(c);
+    const st = statusOf(c);
+    const tagBtn = (kind, amount) => `<button class="tag-now" type="button" aria-expanded="false" aria-haspopup="dialog" data-kind="${kind}" data-amount="${amount}">往期<svg class="tag-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
+    const baseCell = fe ? `<span class="fee-cell"><span class="money">${fmt(fe.base)}</span>${tagBtn('base', fe.base)}</span>` : DASH;
+    const perfCell = fe ? `<span class="fee-cell"><span class="money">${fmt(fe.perf)}</span>${tagBtn('perf', fe.perf)}</span>` : DASH;
+    const totalCell = fe ? `<span class="money-strong">${fmt(fe.total)}</span>` : DASH;
+    const paramsCell = `<button class="params" type="button" data-s="${full ? 'done' : 'pending'}" aria-expanded="false" aria-haspopup="dialog" data-idx="${CONTRACTS.indexOf(c)}"><span class="frac">${ps.ready}/${PARAM_TOTAL}</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="sr-only">${full ? '参数齐全' : (PARAM_TOTAL - ps.ready) + ' 项待确认'}</span></button>`;
+    const realizedCell = rc ? `<span class="rate-realized">${rc.v}<em class="ann">（年化）</em></span>` : DASH;
+    const distCell = rc ? `<span class="dist">${rc.d}</span>` : DASH;
+    return `<tr>
+            <td><a class="link" href="#" data-idx="${CONTRACTS.indexOf(c)}">${c.n}<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
+            <td>${effNote(c) ? `<span class="na-text">${effNote(c)}</span>` : `<span class="range">${c.termStart || '2026/09/12'}<i>～</i>${c.termEnd || '2027/09/10'}</span>`}</td>
+            <td>${navCell(c.prem)}</td>
+            <td>${navCell(c.gain)}</td>
+            <td class="ref"><span class="txt" title="${r.t}">${r.h}</span></td>
+            <td>${paramsCell}</td>
+            <td>${baseCell}</td>
+            <td>${perfCell}</td>
+            <td>${totalCell}</td>
+            <!-- 计算路径：展示中文计算路径名，与顶部 tab 分类保持一致 -->
+            <td><span class="path">${PATH_NAME[pathOf(c)]}</span></td>
+            <td>${realizedCell}</td>
+            <td>${distCell}</td>
+            <td><span class="chip" data-s="${st}"><span class="pt" aria-hidden="true"></span>${CHIP[st]}</span></td>
+          </tr>`;
+  }
+
+  function renderPager(pages) {
+    let html = `<button class="size" type="button">每页 ${PAGE_SIZE} 条
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <button class="pg nav" type="button" data-nav="prev" aria-label="上一页"${curPage === 1 ? ' disabled' : ''}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>`;
+    for (let i = 1; i <= pages; i++) {
+      html += `<button class="pg" type="button" data-page="${i}"${i === curPage ? ' aria-current="page"' : ''}>${i}</button>`;
+    }
+    html += `<button class="pg nav" type="button" data-nav="next" aria-label="下一页"${curPage === pages ? ' disabled' : ''}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>`;
+    pager.innerHTML = html;
+  }
+
+  function renderTable() {
+    closeParams();
+    closePast();
+    const rows = sortedRows(filtered());
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    if (curPage > pages) curPage = pages;
+    const start = (curPage - 1) * PAGE_SIZE;
+    const isEmpty = !rows.length;
+    tableEl.hidden = isEmpty;
+    emptyBlock.hidden = !isEmpty;
+    pager.hidden = isEmpty;
+    if (emptyBlock.querySelector('p')) {
+      emptyBlock.querySelector('p').textContent = query ? '未找到匹配的合同，试试其他关键词' : '当前筛选条件下暂无合同';
+    }
+    tbody.innerHTML = isEmpty ? '' : rows.slice(start, start + PAGE_SIZE).map(rowHTML).join('');
+    renderPager(pages);
+    if (capEl) capEl.textContent = `合同费用预估明细，共 ${rows.length} 条`;
+    syncStickyShadow();
+  }
+
+  pager.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn || btn.classList.contains('size')) return;
+    const pages = Math.max(1, Math.ceil(filtered().length / PAGE_SIZE));
+    if (btn.dataset.page) curPage = Number(btn.dataset.page);
+    else if (btn.dataset.nav === 'prev') curPage = Math.max(1, curPage - 1);
+    else if (btn.dataset.nav === 'next') curPage = Math.min(pages, curPage + 1);
+    renderTable();
+  });
+
+  // 表头排序：点击数字列表头在 升序 → 降序 → 默认 间循环
+  const theadEl = document.querySelector('.table-wrap thead');
+
+  function syncSortHeaders() {
+    theadEl.querySelectorAll('th[data-sort]').forEach(th => {
+      const on = th.dataset.sort === sortKey;
+      th.setAttribute('aria-sort', on ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+    });
+  }
+
+  theadEl.addEventListener('click', e => {
+    const btn = e.target.closest('.th-sort');
+    if (!btn) return;
+    const key = btn.closest('th').dataset.sort;
+    if (sortKey !== key) { sortKey = key; sortDir = 'asc'; }
+    else if (sortDir === 'asc') sortDir = 'desc';
+    else { sortKey = null; sortDir = 'asc'; }
+    syncSortHeaders();
+    curPage = 1;
+    renderTable();
+  });
+
+  // ---------- 表头「合同名」搜索（欧拉浮层） ----------
+  const qBtn = document.getElementById('qBtn');
+  const searchPop = document.getElementById('searchPop');
+  const qInput = document.getElementById('qInput');
+  const qClear = document.getElementById('qClear');
+  // 页面级筛选行（合同名称 / 评估基准日 / 达标状态）
+  const flName = document.getElementById('flName');
+  const flNameClear = document.getElementById('flNameClear');
+  const flAsOf = document.getElementById('flAsOf');
+  document.getElementById('metaDate').textContent = `数据统计日期 ${DATA_DAY}`;
+  flAsOf.max = DATA_DAY;
+  // 默认「数据统计日期」：数据只到这天，往前改可回看当时状态
+  flAsOf.value = todayISO() > DATA_DAY ? DATA_DAY : todayISO();
+  asOf = flAsOf.value;
+  const flStatusBtn = document.getElementById('flStatus');
+  const flStatusVal = document.getElementById('flStatusVal');
+
+  // 表头浮层统一定位：贴触发器下方，空间不足向上翻，左右不出视口
+  function placePop(pop, anchor, align) {
+    const r = anchor.getBoundingClientRect();
+    const pw = pop.offsetWidth, ph = pop.offsetHeight;
+    const left = align === 'right' ? r.right - pw : r.left;
+    pop.style.left = Math.max(12, Math.min(left, innerWidth - pw - 12)) + 'px';
+    let top = r.bottom + 6;
+    if (top + ph > innerHeight - 12) top = Math.max(12, r.top - ph - 6);
+    pop.style.top = top + 'px';
+  }
+
+  function syncQueryUi() {
+    const kw = qInput.value.trim();
+    qClear.hidden = !kw;
+    qBtn.dataset.on = kw ? '1' : '0';
+    qBtn.title = kw ? `合同名搜索：${kw}` : '搜索合同名';
+    // 页面级搜索框与表头搜索浮层同源：两边关键字、清除按钮始终一致
+    if (flName.value !== qInput.value) flName.value = qInput.value;
+    flNameClear.hidden = !kw;
+  }
+
+  function applyQuery() {
+    query = qInput.value.trim().toLowerCase();
+    syncQueryUi();
+    curPage = 1;
+    layoutTabs();      // tab 计数随关键字变化
+    renderTable();
+  }
+
+  function openSearchPop() {
+    searchPop.classList.add('is-open');
+    qBtn.setAttribute('aria-expanded', 'true');
+    placePop(searchPop, qBtn);
+    qInput.focus();
+    qInput.select();
+  }
+
+  function closeSearchPop() {
+    if (!searchPop.classList.contains('is-open')) return;
+    searchPop.classList.remove('is-open');
+    qBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  qBtn.addEventListener('click', () => {
+    searchPop.classList.contains('is-open') ? closeSearchPop() : openSearchPop();
+  });
+  qInput.addEventListener('input', () => { qClear.hidden = !qInput.value; });
+  qInput.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); closeSearchPop(); qBtn.focus(); }
+    else if (e.key === 'Enter') { e.preventDefault(); applyQuery(); closeSearchPop(); }
+  });
+  qClear.addEventListener('click', () => { qInput.value = ''; qClear.hidden = true; applyQuery(); qInput.focus(); });
+  // 搜索弹窗：点「搜索」执行并收起；「重置」清空并恢复全部
+  document.getElementById('qGo').addEventListener('click', () => { applyQuery(); closeSearchPop(); });
+  document.getElementById('qReset').addEventListener('click', () => { qInput.value = ''; qClear.hidden = true; applyQuery(); qInput.focus(); });
+
+  // ---------- 表头「达标状态」筛选（欧拉下拉面板） ----------
+  const statusBtn = document.getElementById('statusBtn');
+  const STATUS_ORDER = ['all', 'pending', 'edge', 'done', 'offset', 'none'];
+  const STATUS_NAME = {all:'全部状态', pending:'未达标', edge:'达标边缘', done:'已达标', offset:'可冲抵', none:'不计提'};
+  const statusPop = document.createElement('div');
+  statusPop.className = 'tf-pop is-status';
+  statusPop.id = 'statusPop';
+  statusPop.setAttribute('role', 'dialog');
+  statusPop.setAttribute('aria-label', '达标状态筛选');
+  document.body.appendChild(statusPop);
+  let stDraft = new Set();      // 弹窗内暂存的勾选，确认后才生效
+
+  function syncStatusUi() {
+    statusBtn.dataset.on = curStSel.size ? '1' : '0';
+    let name = STATUS_NAME.all;
+    if (curStSel.size === 1) name = STATUS_NAME[[...curStSel][0]];
+    else if (curStSel.size > 1) name = `已选 ${curStSel.size} 项`;
+    statusBtn.title = `达标状态：${name}`;
+    statusBtn.setAttribute('aria-label', `达标状态筛选，当前${name}`);
+  }
+
+  function openStatusPop() {
+    stDraft = new Set(curStSel);
+    statusPop.innerHTML = '<div class="tf-checks">' + STATUS_ORDER.filter(st => st !== 'all').map(st => {
+      const n = CONTRACTS.filter(c => (curPrf === 'ALL' || c.prf === curPrf) && matchQuery(c) && statusOf(c) === st).length;
+      return `<button class="tf-check" type="button" role="checkbox" aria-checked="${stDraft.has(st)}" data-st="${st}"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4.5 4.5L19 8"/></svg></span><span class="lb">${STATUS_NAME[st]}</span><span class="n">${n}</span></button>`;
+    }).join('') + '</div><div class="pop-actions"><button class="btn" type="button" data-act="reset">重置</button><button class="btn btn-primary" type="button" data-act="ok">确认</button></div>';
+    statusPop.classList.add('is-open');
+    statusBtn.setAttribute('aria-expanded', 'true');
+    placePop(statusPop, statusBtn, 'right');
+  }
+
+  function closeStatusPop() {
+    if (!statusPop.classList.contains('is-open')) return;
+    statusPop.classList.remove('is-open');
+    statusBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  statusBtn.addEventListener('click', () => {
+    statusPop.classList.contains('is-open') ? closeStatusPop() : openStatusPop();
+  });
+  // 勾选只改暂存，「确认」才生效；「重置」清空勾选
+  statusPop.addEventListener('click', e => {
+    const chk = e.target.closest('.tf-check');
+    if (chk) {
+      const st = chk.dataset.st;
+      stDraft.has(st) ? stDraft.delete(st) : stDraft.add(st);
+      chk.setAttribute('aria-checked', String(stDraft.has(st)));
+      return;
+    }
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    if (act.dataset.act === 'reset') {
+      stDraft.clear();
+      statusPop.querySelectorAll('.tf-check').forEach(b => b.setAttribute('aria-checked', 'false'));
+    } else {
+      curStSel.clear();
+      stDraft.forEach(s => curStSel.add(s));
+      curPage = 1;
+      renderAll();
+      closeStatusPop();
+    }
+  });
+
+  // ---------- 页面级筛选行：合同名称 / 评估基准日 / 达标状态多选 ----------
+  // 合同名称：与表头搜索浮层同源（共用 query），输入即筛
+  flName.addEventListener('input', () => {
+    qInput.value = flName.value;
+    flNameClear.hidden = !flName.value;
+    applyQuery();
+  });
+  flNameClear.addEventListener('click', () => {
+    flName.value = '';
+    qInput.value = '';
+    flNameClear.hidden = true;
+    applyQuery();
+    flName.focus();
+  });
+
+  // 评估基准日：单日；费率与收益按该日测算，起息日晚于该日的合同视为未生效
+  function applyAsOf() {
+    if (flAsOf.value > DATA_DAY) flAsOf.value = DATA_DAY;   // 不允许越过数据统计日，避免凭空算收益
+    asOf = flAsOf.value;
+    curPage = 1;
+    renderAll();        // tab 计数 / KPI / 表格均随基准日变化
+  }
+  flAsOf.addEventListener('change', applyAsOf);
+
+  // 达标状态多选：与表头状态筛选共用 curStSel，浮层 fixed 挂 body
+  const flStatusPop = document.createElement('div');
+  flStatusPop.className = 'tf-pop is-status';
+  flStatusPop.id = 'flStatusPop';
+  flStatusPop.setAttribute('role', 'dialog');
+  flStatusPop.setAttribute('aria-label', '达标状态多选筛选');
+  document.body.appendChild(flStatusPop);
+  let flDraft = new Set();      // 弹窗内暂存的勾选，确认后才生效
+
+  function syncFlStatus() {
+    const n = curStSel.size;
+    const name = !n ? '全部' : (n === 1 ? STATUS_NAME[[...curStSel][0]] : `已选 ${n} 项`);
+    flStatusVal.textContent = name;
+    flStatusVal.dataset.empty = n ? '0' : '1';
+    flStatusBtn.dataset.on = n ? '1' : '0';
+    flStatusBtn.setAttribute('aria-label', `达标状态筛选，当前${name}`);
+  }
+
+  function openFlStatusPop() {
+    flDraft = new Set(curStSel);
+    flStatusPop.innerHTML = '<div class="tf-checks">' + STATUS_ORDER.filter(st => st !== 'all').map(st => {
+      const n = CONTRACTS.filter(c => (curPrf === 'ALL' || c.prf === curPrf) && matchQuery(c) && matchFields(c) && statusOf(c) === st).length;
+      return `<button class="tf-check" type="button" role="checkbox" aria-checked="${flDraft.has(st)}" data-st="${st}"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4.5 4.5L19 8"/></svg></span><span class="lb">${STATUS_NAME[st]}</span><span class="n">${n}</span></button>`;
+    }).join('') + '</div><div class="pop-actions"><button class="btn" type="button" data-act="reset">重置</button><button class="btn btn-primary" type="button" data-act="ok">确认</button></div>';
+    flStatusPop.classList.add('is-open');
+    flStatusBtn.setAttribute('aria-expanded', 'true');
+    placePop(flStatusPop, flStatusBtn);
+  }
+
+  function closeFlStatusPop() {
+    if (!flStatusPop.classList.contains('is-open')) return;
+    flStatusPop.classList.remove('is-open');
+    flStatusBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  flStatusBtn.addEventListener('click', () => {
+    flStatusPop.classList.contains('is-open') ? closeFlStatusPop() : openFlStatusPop();
+  });
+  flStatusPop.addEventListener('click', e => {
+    const chk = e.target.closest('.tf-check');
+    if (chk) {
+      const st = chk.dataset.st;
+      flDraft.has(st) ? flDraft.delete(st) : flDraft.add(st);
+      chk.setAttribute('aria-checked', String(flDraft.has(st)));
+      return;
+    }
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    if (act.dataset.act === 'reset') {
+      flDraft.clear();
+      flStatusPop.querySelectorAll('.tf-check').forEach(b => b.setAttribute('aria-checked', 'false'));
+    } else {
+      curStSel.clear();
+      flDraft.forEach(s => curStSel.add(s));
+      curPage = 1;
+      renderAll();
+      closeFlStatusPop();
+    }
+  });
+
+  // ---------- 表头字段筛选（预估期间 / 期初净值 / 期末净值 / 基准利率/行情）----------
+  const fBtns = [...document.querySelectorAll('.fbtn')];
+  const fieldPop = document.createElement('div');
+  fieldPop.className = 'tf-pop is-status';
+  fieldPop.id = 'fieldPop';
+  fieldPop.setAttribute('role', 'dialog');
+  document.body.appendChild(fieldPop);
+  let fCurKey = null;
+  let fDraft = new Set();
+
+  function syncFieldBtns() {
+    fBtns.forEach(btn => {
+      const sel = fieldSel[btn.dataset.fcol];
+      btn.dataset.on = sel.size ? '1' : '0';
+      let name = '全部';
+      if (sel.size === 1) name = FSTATUS_NAME[[...sel][0]];
+      else if (sel.size > 1) name = `已选 ${sel.size} 项`;
+      btn.title = `${FCOL_NAME[btn.dataset.fcol]}：${name}`;
+      btn.setAttribute('aria-label', `${FCOL_NAME[btn.dataset.fcol]}筛选，当前${name}`);
+    });
+  }
+
+  function openFieldPop(key, btn) {
+    fCurKey = key;
+    fDraft = new Set(fieldSel[key]);
+    fieldPop.setAttribute('aria-label', `${FCOL_NAME[key]}筛选`);
+    fieldPop.innerHTML = '<div class="tf-checks">' + FSTATUS_ORDER.map(st => {
+      const n = CONTRACTS.filter(c => (curPrf === 'ALL' || c.prf === curPrf) && matchStatus(c) && matchQuery(c) &&
+        Object.keys(fieldSel).every(k => k === key || matchField(k, c)) && FIELD_STATUS[key](c) === st).length;
+      return `<button class="tf-check" type="button" role="checkbox" aria-checked="${fDraft.has(st)}" data-st="${st}"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4.5 4.5L19 8"/></svg></span><span class="lb">${FSTATUS_NAME[st]}</span><span class="n">${n}</span></button>`;
+    }).join('') + '</div><div class="pop-actions"><button class="btn" type="button" data-act="reset">重置</button><button class="btn btn-primary" type="button" data-act="ok">确认</button></div>';
+    fieldPop.classList.add('is-open');
+    btn.setAttribute('aria-expanded', 'true');
+    placePop(fieldPop, btn, 'right');
+  }
+
+  function closeFieldPop() {
+    if (!fieldPop.classList.contains('is-open')) return;
+    fieldPop.classList.remove('is-open');
+    const btn = fBtns.find(b => b.dataset.fcol === fCurKey);
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  fBtns.forEach(btn => btn.addEventListener('click', ev => {
+    ev.stopPropagation();
+    if (fieldPop.classList.contains('is-open') && fCurKey === btn.dataset.fcol) { closeFieldPop(); return; }
+    closeFieldPop();
+    openFieldPop(btn.dataset.fcol, btn);
+  }));
+
+  // 勾选只改暂存，「确认」才生效；「重置」清空勾选
+  fieldPop.addEventListener('click', e => {
+    const chk = e.target.closest('.tf-check');
+    if (chk) {
+      const st = chk.dataset.st;
+      fDraft.has(st) ? fDraft.delete(st) : fDraft.add(st);
+      chk.setAttribute('aria-checked', String(fDraft.has(st)));
+      return;
+    }
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    if (act.dataset.act === 'reset') {
+      fDraft.clear();
+      fieldPop.querySelectorAll('.tf-check').forEach(b => b.setAttribute('aria-checked', 'false'));
+    } else {
+      const key = fCurKey;
+      fieldSel[key].clear();
+      fDraft.forEach(s => fieldSel[key].add(s));
+      curPage = 1;
+      renderAll();
+      closeFieldPop();
+    }
+  });
+
+  document.addEventListener('click', e => {
+    if (searchPop.classList.contains('is-open') && !e.target.closest('#qBtn') && !e.target.closest('#searchPop')) closeSearchPop();
+    if (statusPop.classList.contains('is-open') && !e.target.closest('#statusBtn') && !e.target.closest('#statusPop')) closeStatusPop();
+    if (fieldPop.classList.contains('is-open') && !e.target.closest('.fbtn') && !e.target.closest('#fieldPop')) closeFieldPop();
+    if (flStatusPop.classList.contains('is-open') && !e.target.closest('#flStatus') && !e.target.closest('#flStatusPop')) closeFlStatusPop();
+    if (pathPop.classList.contains('is-open') && !e.target.closest('#pathBtn') && !e.target.closest('#pathPop')) closePathPop();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    closeSearchPop();
+    closeStatusPop();
+    closeFieldPop();
+    closeFlStatusPop();
+    closePathPop();
+  });
+  // 表格横滚 / 窗口滚动与缩放时浮层跟随（表头首末列 sticky，位置不丢）
+  const repositionHeaderPops = () => {
+    if (searchPop.classList.contains('is-open')) placePop(searchPop, qBtn);
+    if (statusPop.classList.contains('is-open')) placePop(statusPop, statusBtn, 'right');
+    if (fieldPop.classList.contains('is-open')) {
+      const btn = fBtns.find(b => b.dataset.fcol === fCurKey);
+      if (btn) placePop(fieldPop, btn, 'right');
+    }
+    if (flStatusPop.classList.contains('is-open')) placePop(flStatusPop, flStatusBtn);
+    if (pathPop.classList.contains('is-open')) placePop(pathPop, pathBtn, 'right');
+  };
+  addEventListener('resize', repositionHeaderPops);
+  addEventListener('scroll', repositionHeaderPops, {passive:true, capture:true});
+
+  // tabs: 分类条按可用宽度排版，放不下的分类收进右侧「更多」下拉
+  const tabsEl = document.getElementById('tabs');
+  const moreBtn = document.getElementById('tabMore');
+  const moreLabel = document.getElementById('tabMoreLabel');
+  const kpiCards = [...document.querySelectorAll('.kpi')];
+  const fbCode = document.getElementById('fbCode');
+  const fbTitle = document.getElementById('fbTitle');
+  const fbDesc = document.getElementById('fbDesc');
+  const fbList = document.getElementById('fbList');
+  const formulaBar = document.querySelector('.formula-bar');
+  const TAB_GAP = 2;          // 与 .tabs 的 gap 一致
+  let overflowCats = [];      // 当前被收进「更多」的计算路径键
+
+  const tabHTML = code =>
+    `<button class="tab" role="tab" aria-selected="${code === curPrf}" data-path="${code}">${PATH_NAME[code]}<span class="n">${prfCount(code)}</span></button>`;
+
+  function layoutTabs() {
+    tabsEl.innerHTML = PATH_ORDER.map(tabHTML).join('');
+    moreBtn.hidden = true;
+    const btns = [...tabsEl.children];
+    const widths = btns.map(b => b.getBoundingClientRect().width);
+    // 直接用浏览器算好的布局宽度判是否溢出：offsetWidth 取整累加会多出 1~2px，导致明明放得下也收起
+    if (tabsEl.scrollWidth <= tabsEl.clientWidth) { overflowCats = []; syncMore(); return; }
+    // 需要「更多」：让出按钮宽度后重新算能放下几个
+    moreBtn.hidden = false;
+    const avail = tabsEl.clientWidth;
+    const reserve = moreBtn.offsetWidth + 8;
+    let used = 0, keep = 1;
+    for (let i = 0; i < widths.length; i++) {
+      const add = widths[i] + (i ? TAB_GAP : 0);
+      if (used + add + reserve > avail) break;
+      used += add;
+      keep = i + 1;
+    }
+    btns.slice(keep).forEach(b => b.remove());
+    overflowCats = PATH_ORDER.slice(keep);
+    syncMore();
+  }
+
+  // 字体就绪后重排一次：首次量宽若碰到回退字体，会把本放得下的 tab 误收进「更多」
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutTabs());
+  // 首帧宽度未稳定（刚插入节点时量到 0）再补排一次
+  requestAnimationFrame(() => layoutTabs());
+
+  // 「更多」按钮：当前路径被收起时直接显示该路径中文名
+  function syncMore() {
+    if (!overflowCats.length) { moreBtn.hidden = true; closeMore(); return; }
+    moreBtn.hidden = false;
+    const picked = overflowCats.includes(curPrf);
+    moreBtn.dataset.on = picked ? '1' : '0';
+    moreLabel.innerHTML = picked ? PATH_NAME[curPrf] : '<span class="dots"><i></i><i></i><i></i></span>';
+    moreBtn.setAttribute('aria-label', picked
+      ? `已选 ${PATH_NAME[curPrf]}，另有 ${overflowCats.length - 1} 个计算路径`
+      : `更多计算路径，共 ${overflowCats.length} 个`);
+    moreBtn.title = picked
+      ? `已选 ${PATH_NAME[curPrf]}，另有 ${overflowCats.length - 1} 个计算路径可切换`
+      : `另有 ${overflowCats.length} 个计算路径`;
+  }
+
+  function renderFormula(code) {
+    const rule = PATH_RULES[code] || PATH_RULES.ALL;
+    // 「全部」是各类路径的汇总视图，没有单一计提口径，只在选中具体计算路径时展示
+    formulaBar.hidden = code === 'ALL';
+    fbCode.textContent = code === 'ALL' ? 'ALL' : code.toUpperCase();
+    fbTitle.textContent = rule.title;
+    fbDesc.textContent = rule.desc || '';
+    fbList.innerHTML = (rule.eqs || []).map((it, i) =>
+      `<li><span class="no">${i + 1}.</span><span class="nm">${it.name}</span>${it.f.map(x => `<span class="expr">${x}</span>`).join('')}</li>`
+    ).join('');
+  }
+
+  function selectPrf(code) {
+    curPrf = code;
+    curPage = 1;
+    tabsEl.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.path === code)));
+    syncMore();
+    syncPathBtn();
+    renderFormula(code);
+    renderTable();
+    closeMore();
+  }
+
+  tabsEl.addEventListener('click', e => {
+    const t = e.target.closest('.tab');
+    if (t) selectPrf(t.dataset.path);
+  });
+
+  // 「更多」下拉：fixed 挂 body，滚动只重定位不关闭
+  const morePop = document.createElement('div');
+  morePop.className = 'tf-pop';
+  morePop.id = 'tfPop';
+  morePop.setAttribute('role', 'menu');
+  morePop.setAttribute('aria-label', '更多合同分类');
+  document.body.appendChild(morePop);
+
+  function positionMore() {
+    const r = moreBtn.getBoundingClientRect();
+    const pw = morePop.offsetWidth, ph = morePop.offsetHeight;
+    morePop.style.left = Math.max(12, Math.min(r.right - pw, innerWidth - pw - 12)) + 'px';
+    let top = r.bottom + 6;
+    if (top + ph > innerHeight - 12) top = Math.max(12, r.top - ph - 6);
+    morePop.style.top = top + 'px';
+  }
+
+  function openMore() {
+    if (!overflowCats.length) return;
+    morePop.innerHTML = overflowCats.map(code =>
+      `<button class="tf-item" type="button" role="menuitemradio" aria-checked="${code === curPrf}" data-path="${code}"><span class="lb">${PATH_NAME[code]}</span><span class="n">${prfCount(code)}</span></button>`
+    ).join('');
+    morePop.classList.add('is-open');
+    moreBtn.setAttribute('aria-expanded', 'true');
+    positionMore();
+  }
+
+  function closeMore() {
+    if (!morePop.classList.contains('is-open')) return;
+    morePop.classList.remove('is-open');
+    moreBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  moreBtn.addEventListener('click', () => {
+    morePop.classList.contains('is-open') ? closeMore() : openMore();
+  });
+  morePop.addEventListener('click', e => {
+    const item = e.target.closest('.tf-item');
+    if (item) selectPrf(item.dataset.path);
+  });
+  document.addEventListener('click', e => {
+    if (!morePop.classList.contains('is-open')) return;
+    if (e.target.closest('#tabMore') || e.target.closest('.tf-pop')) return;
+    closeMore();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMore(); });
+  addEventListener('resize', () => {
+    layoutTabs();
+    if (morePop.classList.contains('is-open')) positionMore();
+  });
+  addEventListener('scroll', () => {
+    if (morePop.classList.contains('is-open')) positionMore();
+  }, {passive:true, capture:true});
+
+  // 表头「计算路径」筛选：与顶部 tab 共用 curPrf，选项就是那几个 tab（单选菜单）
+  const pathBtn = document.getElementById('pathBtn');
+  const pathPop = document.createElement('div');
+  pathPop.className = 'tf-pop';
+  pathPop.id = 'pathPop';
+  pathPop.setAttribute('role', 'menu');
+  pathPop.setAttribute('aria-label', '计算路径筛选');
+  document.body.appendChild(pathPop);
+
+  function syncPathBtn() {
+    const name = PATH_NAME[curPrf];
+    pathBtn.dataset.on = curPrf === 'ALL' ? '0' : '1';
+    pathBtn.title = `计算路径：${name}`;
+    pathBtn.setAttribute('aria-label', `计算路径筛选，当前${name}`);
+  }
+
+  function openPathPop() {
+    pathPop.innerHTML = PATH_ORDER.map(code =>
+      `<button class="tf-item" type="button" role="menuitemradio" aria-checked="${code === curPrf}" data-path="${code}"><span class="lb">${PATH_NAME[code]}</span><span class="n">${prfCount(code)}</span></button>`
+    ).join('');
+    pathPop.classList.add('is-open');
+    pathBtn.setAttribute('aria-expanded', 'true');
+    placePop(pathPop, pathBtn, 'right');
+  }
+
+  function closePathPop() {
+    if (!pathPop.classList.contains('is-open')) return;
+    pathPop.classList.remove('is-open');
+    pathBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  pathBtn.addEventListener('click', () => {
+    pathPop.classList.contains('is-open') ? closePathPop() : openPathPop();
+  });
+  pathPop.addEventListener('click', e => {
+    const item = e.target.closest('.tf-item');
+    if (!item) return;
+    selectPrf(item.dataset.path);   // 与顶部 tab 同一动作：切分类 + 重渲染
+    closePathPop();
+  });
+
+  // 顶部 KPI：选中态、数值、占比、环形进度均与演示数据对齐（圆周长 100.5）
+  const RING_C = 100.5;
+  function renderKpis() {
+    const total = CONTRACTS.length;
+    kpiCards.forEach(card => {
+      const st = card.dataset.st;
+      card.setAttribute('aria-pressed', String(st === 'all' ? !curStSel.size : curStSel.has(st)));
+      if (st === 'all') {
+        card.querySelector('.kpi-value strong').textContent = total;
+        return;
+      }
+      const n = CONTRACTS.filter(c => statusOf(c) === st).length;
+      const pct = total ? n / total * 100 : 0;
+      card.querySelector('.kpi-value strong').textContent = n;
+      card.querySelector('.kpi-delta').textContent = `占比 ${pct.toFixed(1)}%`;
+      card.querySelector('.kpi-ring').setAttribute('aria-label', `占比 ${pct.toFixed(1)}%`);
+      card.querySelector('.kpi-ring .fill').setAttribute('stroke-dashoffset', (RING_C * (1 - pct / 100)).toFixed(1));
+    });
+  }
+
+  function renderAll() {
+    renderKpis();
+    layoutTabs();
+    renderFormula(curPrf);
+    renderTable();
+    syncStatusUi();
+    syncFieldBtns();
+    syncFlStatus();
+    syncPathBtn();
+  }
+
+  // 顶部卡片：点状态卡片筛选下方表格，点「合同总数」回到全部
+  function pickStatus(card) {
+    curStSel.clear();
+    if (card.dataset.st !== 'all') curStSel.add(card.dataset.st);
+    curPage = 1;
+    renderAll();
+  }
+  kpiCards.forEach(card => {
+    card.addEventListener('click', () => pickStatus(card));
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        pickStatus(card);
+      }
+    });
+  });
+
+  // 表格横向滚动：首列 / 末列悬浮阴影随滚动位置开关
+  const tableWrap = document.querySelector('.table-wrap');
+  function syncStickyShadow() {
+    const max = tableWrap.scrollWidth - tableWrap.clientWidth;
+    tableWrap.classList.toggle('is-x-scrolled', tableWrap.scrollLeft > 1);
+    tableWrap.classList.toggle('is-x-more', tableWrap.scrollLeft < max - 1);
+  }
+  tableWrap.addEventListener('scroll', syncStickyShadow, {passive:true});
+  addEventListener('resize', syncStickyShadow);
+  syncStickyShadow();
+
+  // 表头字段说明：悬浮 / 聚焦问号图标，展示黑底白字气泡
+  const tipPop = document.createElement('div');
+  tipPop.className = 'tip-pop';
+  tipPop.setAttribute('role', 'tooltip');
+  document.body.appendChild(tipPop);
+  let tipAnchor = null;
+
+  function closeTip() {
+    if (!tipAnchor) return;
+    tipPop.classList.remove('is-open');
+    tipAnchor.setAttribute('aria-expanded', 'false');
+    tipAnchor = null;
+  }
+
+  const tipHost = theadEl;
+  // 开关说明气泡：表头问号与抽屉内「计算口径」图标共用
+  function openTip(btn) {
+    if (!btn) return;
+    if (btn === tipAnchor) { closeTip(); return; }
+    closeTip();
+    const text = btn.dataset.tip;
+    if (!text) return;
+    const title = btn.dataset.title || '';
+    tipPop.innerHTML = (title ? `<h5>${title}</h5>` : '') + `<p>${text}</p>`;
+    tipPop.classList.toggle('is-plain', !title);
+    tipPop.classList.add('is-open');
+    btn.setAttribute('aria-expanded', 'true');
+    tipAnchor = btn;
+    placePop(tipPop, btn);
+  }
+  // 点击问号按钮切换字段说明面板（欧拉 th-btn + tf-pop 口径）
+  tipHost.addEventListener('click', e => {
+    const btn = e.target.closest('.th-tip');
+    if (!btn) return;
+    e.stopPropagation();
+    openTip(btn);
+  });
+  // 抽屉内同款图标（合同详情里的计费口径说明）：悬浮即说，点击也可开关
+  const dwTipHost = document.getElementById('dwPanel');
+  dwTipHost.addEventListener('click', e => {
+    const btn = e.target.closest('.th-tip');
+    if (!btn) return;
+    e.stopPropagation();
+    openTip(btn);
+  });
+  dwTipHost.addEventListener('pointerover', e => {
+    const btn = e.target.closest('.th-tip');
+    if (!btn || btn === tipAnchor) return;
+    openTip(btn);
+  });
+  dwTipHost.addEventListener('pointerout', e => {
+    const btn = e.target.closest('.th-tip');
+    if (!btn || btn !== tipAnchor) return;
+    const to = e.relatedTarget;
+    if (to && to.closest && to.closest('.tip-pop')) return;   // 移入气泡不关
+    closeTip();
+  });
+  // 面板外点击 / Esc 关闭；滚动缩放只重定位不关闭（与表头筛选浮层同口径）
+  document.addEventListener('click', e => {
+    if (tipAnchor && !tipHost.contains(e.target)) closeTip();
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape') closeTip(); });
+  addEventListener('scroll', () => { if (tipAnchor) placePop(tipPop, tipAnchor); }, {passive:true, capture:true});
+  addEventListener('resize', () => { if (tipAnchor) placePop(tipPop, tipAnchor); });
+
+  // 「参数状态」胶囊：点击展开 16 键参数就绪气泡
+  const paramPop = document.createElement('div');
+  paramPop.className = 'param-pop';
+  paramPop.setAttribute('role', 'dialog');
+  paramPop.setAttribute('aria-label', '参数就绪明细');
+  document.body.appendChild(paramPop);
+  let paramAnchor = null;
+
+  function closeParams() {
+    if (!paramAnchor) return;
+    paramPop.classList.remove('is-open');
+    paramAnchor.setAttribute('aria-expanded', 'false');
+    paramAnchor = null;
+  }
+
+  function positionParams(btn) {
+    const r = btn.getBoundingClientRect();
+    const gap = 8, margin = 12;
+    const below = innerHeight - r.bottom - gap - margin;
+    const above = r.top - gap - margin;
+    const down = below >= 220 || below >= above;   // 优先向下展开，贴底时才上翻
+    paramPop.style.maxHeight = Math.max(180, Math.min(560, down ? below : above)) + 'px';
+    const pw = paramPop.offsetWidth, ph = paramPop.offsetHeight;
+    const left = Math.max(margin, Math.min(r.left, innerWidth - pw - margin));
+    let top = down ? r.bottom + gap : r.top - gap - ph;
+    top = Math.max(margin, Math.min(top, innerHeight - ph - margin));
+    paramPop.style.left = left + 'px';
+    paramPop.style.top = top + 'px';
+  }
+
+  function openParams(btn) {
+    const c = CONTRACTS[Number(btn.dataset.idx)];
+    if (!c) return;
+    const ps = paramState(c);
+    paramPop.innerHTML = `<h4>${PARAM_TOTAL} 键参数就绪</h4>` + ps.list.map(p =>
+      `<div class="pp-row"><span class="pk">${p.k}</span><span class="pn">${p.name}</span><span class="ps" data-s="${p.ok ? 'ok' : 'pending'}">${p.ok ? '生效' : '待确认'}</span></div>`
+    ).join('');
+    paramPop.classList.add('is-open');
+    positionParams(btn);
+    btn.setAttribute('aria-expanded', 'true');
+    paramAnchor = btn;
+  }
+
+  // 「往期」胶囊：点击展开往期记录（演示口径）
+  const pastPop = document.createElement('div');
+  pastPop.className = 'past-pop';
+  pastPop.setAttribute('role', 'dialog');
+  pastPop.setAttribute('aria-label', '往期记录');
+  document.body.appendChild(pastPop);
+  let pastAnchor = null;
+  const roundK = n => Math.round(n * 0.001) * 1000;
+  // 往期三年金额按本年度金额折算（演示口径），仅作对比参考
+  const PAST_LABEL = {base: '基本管理费', perf: '业绩报酬'};
+  const PAST_RATIOS = [0.879, 0.892, 0.9];
+
+  function closePast() {
+    if (!pastAnchor) return;
+    pastPop.classList.remove('is-open');
+    pastAnchor.setAttribute('aria-expanded', 'false');
+    pastAnchor = null;
+  }
+
+  function positionPast(btn) {
+    const r = btn.getBoundingClientRect();
+    const pw = pastPop.offsetWidth, ph = pastPop.offsetHeight;
+    const left = Math.max(12, Math.min(r.left, innerWidth - pw - 12));
+    let top = r.bottom + 8;
+    if (top + ph > innerHeight - 12) top = Math.max(12, r.top - ph - 8);
+    pastPop.style.left = left + 'px';
+    pastPop.style.top = top + 'px';
+  }
+
+  function openPast(btn) {
+    const kind = btn.dataset.kind === 'perf' ? 'perf' : 'base';
+    const cur = Number(btn.dataset.amount) || 0;
+    const y = Number(queryDay().slice(0, 4)) || new Date().getFullYear();
+    const rows = PAST_RATIOS.map((k, i) =>
+      `<tr><td>${y - 3 + i} 年度</td><td>${fmt(roundK(cur * k))}</td><td>未超额</td></tr>`
+    ).join('');
+    pastPop.innerHTML = `<h4>${PAST_LABEL[kind]} · 往期记录（元）</h4>
+      <table>
+        <thead><tr><th scope="col">年份</th><th scope="col">金额</th><th scope="col">封顶核对</th></tr></thead>
+        <tbody>${rows}<tr class="is-cur"><td>${y} 年度（本年度）</td><td>${fmt(cur)}</td><td>–</td></tr></tbody>
+      </table>`;
+    pastPop.classList.add('is-open');
+    positionPast(btn);
+    btn.setAttribute('aria-expanded', 'true');
+    pastAnchor = btn;
+  }
+
+  tbody.addEventListener('click', e => {
+    // 参数状态胶囊：展开 16 键参数气泡（不参与行高亮）
+    const pbtn = e.target.closest('.params');
+    if (pbtn) {
+      e.preventDefault();
+      if (pbtn === paramAnchor) { closeParams(); return; }
+      closePast();
+      closeParams();
+      openParams(pbtn);
+      return;
+    }
+    // 行点击：单选高亮（浅黄底），再点同一行取消
+    const tr = e.target.closest('tr');
+    if (tr) {
+      const on = tr.classList.contains('is-active');
+      tbody.querySelectorAll('tr.is-active').forEach(r => r.classList.remove('is-active'));
+      if (!on) tr.classList.add('is-active');
+    }
+    // 合同名：从右侧滑出详情抽屉
+    const link = e.target.closest('.link');
+    if (link) {
+      e.preventDefault();
+      closePast();
+      closeParams();
+      openDrawer(CONTRACTS[Number(link.dataset.idx)], link);
+      return;
+    }
+    const btn = e.target.closest('.tag-now');
+    if (!btn) return;
+    if (btn === pastAnchor) { closePast(); return; }
+    closePast();
+    closeParams();
+    openPast(btn);
+  });
+  document.addEventListener('click', e => {
+    if (pastAnchor && !e.target.closest('.past-pop') && !e.target.closest('.tag-now')) closePast();
+    if (paramAnchor && !e.target.closest('.param-pop') && !e.target.closest('.params')) closeParams();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const opener = paramAnchor;
+    closeParams();
+    if (opener) opener.focus();
+    closePast();
+  });
+  // 表格滚动 / 窗口滚动与缩放时浮层跟随，锚点出视口则关闭
+  function followPops() {
+    if (pastAnchor) {
+      const r = pastAnchor.getBoundingClientRect();
+      if (r.bottom < 60 || r.top > innerHeight - 12) closePast();
+      else positionPast(pastAnchor);
+    }
+    if (paramAnchor) {
+      const r = paramAnchor.getBoundingClientRect();
+      if (r.bottom < 60 || r.top > innerHeight - 12) closeParams();
+      else positionParams(paramAnchor);
+    }
+  }
+  tableWrap.addEventListener('scroll', followPops, {passive:true});
+  addEventListener('scroll', followPops, {passive:true});
+  addEventListener('resize', followPops);
+
+ // ---------- 合同详情抽屉：计提参数 + 计算过程 ----------
+  const YEARS = [2021, 2022, 2023, 2024, 2025, 2026];
+
+  // 参与计算参数清单（记号 / 中文名 / 参数键），参数键顺序与图一致
+  const PM_KEYS = [
+    ['U', '基本管理费率', 'baseFeeRate'],
+    ['Y', '业绩报酬率', 'perfRate'],
+    ['T', '档位结构', 'perfRateStructure'],
+    ['R', '基准利率', 'benchmarkRate'],
+    ['Df', '业绩折减', 'perfDiscount'],
+    ['c', '封顶费率', 'feeCapRate'],
+    ['H<sub>0</sub>', '期初净值规则', 'periodOpenNAV_rule'],
+    ['A<sub>n</sub>', '期末净值规则', 'periodEndNAV_rule'],
+    ['k', '封顶系数', 'feeCapFormula']
+  ];
+  // 待确认项固定顺序：先基准利率、再封顶系数，缺口数由合同 frac（7/9、8/9、9/9）决定
+  const PM_PENDING = ['benchmarkRate', 'feeCapFormula'];
+
+  const dwMask = document.getElementById('dwMask');
+  const dwPanel = document.getElementById('dwPanel');
+  const dwBody = document.getElementById('dwBody');
+  const dwNameEl = document.getElementById('dwName');
+  const dwChipEl = document.getElementById('dwChip');
+  const dwPathEl = document.getElementById('dwPath');
+  let dwOpener = null;
+
+  const daysOf = (a, b) => Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 86400000));
+
+  function dwGrid(cols, head, rows, cls) {
+    return `<div class="dw-grid${cls ? ' ' + cls : ''}" style="--cols:${cols}">
+      <div class="dw-grid-row head">${head.map(t => `<div>${t}</div>`).join('')}</div>
+      ${rows}
+    </div>`;
+  }
+
+  function openDrawer(c, opener) {
+    if (!c) return;
+    const fe = feeCells(c);
+    const st = statusOf(c);
+    const rule = PATH_RULES[pathOf(c)] || PATH_RULES.ALL;
+    const days = daysOf(c.d, queryDay());
+    const annual = (c.gain != null && c.prem) ? ((c.gain - c.prem) / c.prem * 365 / days * 100) : null;
+    // 不计提合同与待审核合同都没有金额，trace 要分开写
+    const noFeeTxt = c.kind === 'n' ? '不计提，仅收固定管理费' : '待人工审核，暂不计提';
+    const pathTxt = c.fee == null ? noFeeTxt : PATH_NAME[pathOf(c)];
+
+    // 头部
+    dwNameEl.textContent = c.n;
+    dwChipEl.dataset.s = st;
+    dwChipEl.innerHTML = `<span class="pt" aria-hidden="true"></span>${CHIP[st]}`;
+    dwPathEl.textContent = c.prf ? `${pathTxt} · ${c.prf}` : pathTxt;
+
+    // 上部分：估算参数 / 达档情况共用口径（预估时间、已实现利率按页面截止日折算）
+    const pct = v => (fe && fe.total) ? (v / fe.total * 100).toFixed(1) + '%' : null;
+    const basePct = fe ? pct(fe.base) : null;
+    const perfPct = fe ? pct(fe.perf) : null;
+    const dayTxt = `${c.d.replace(/-/g, '/')} ~ ${queryDay().replace(/-/g, '/')}`;
+
+    // 三个页签的数据：输入参数（手算取值）/ fx 公式组件（演示折算）/ 参与计算参数（参数键表）
+    // 待确认项由合同 frac（7/9、8/9、9/9）推导，状态列即表格口径
+    const [fracDone, fracAll] = (c.frac || '0/0').split('/').map(Number);
+    const pendKeys = new Set(PM_PENDING.slice(0, Math.max(0, fracAll - fracDone)));
+    const ST_NAME = {ok: '正常', pending: '待确认', none: '待提供'};
+    const stTag = s => `<span class="dw-st" data-s="${s}">${ST_NAME[s]}</span>`;
+    const SRC_NAME = {calc: '合成占位', task: '任务参数', contract: '合同标准'};
+    const srcTag = s => `<span class="src" data-src="${s}">${SRC_NAME[s]}</span>`;
+    const money = v => v == null ? '待提供' : fmt(v);
+    const stOfMoney = v => v == null ? 'none' : 'ok';
+
+    // 输入参数：记号 / 名称 / 本次取值 / 状态 / 来源
+    const inRow = (code, name, val, st, src) => `<div class="dw-grid-row">
+        <div class="dw-param">${code}</div>
+        <div>${name}</div>
+        <div>${val}</div>
+        <div class="dw-cell-c">${stTag(st)}</div>
+        <div class="dw-cell-c">${srcTag(src)}</div>
+      </div>`;
+    const rateBase = parseFloat(c.rate) || 0;
+    const pct2 = n => (Math.round(n * 100) / 100).toFixed(2).replace(/\.?0+$/, '') + '%';
+    const thr = [rateBase, rateBase * 1.5, rateBase * 2].map(pct2).join(' / ');
+    // 不计提业绩报酬的合同没有基准利率，不展开 1 / 1.5 / 2 倍阈值
+    const rateTxt = rateBase
+      ? `年化基准 ${c.rate}；阈值 r1 / r2 / r3 = ${thr}（1 / 1.5 / 2 倍基准）`
+      : '不计提业绩报酬，无基准利率要求';
+    const inRows = [
+      inRow('C<sub>0</sub>', '期初净值', money(c.prem), stOfMoney(c.prem), 'calc'),
+      inRow('A<sub>n</sub>', '期末净值（手算取值）',
+        `${money(c.gain)}<span class="dw-sub">取值规则：A<sub>n</sub> 双费加回 —— 扣当年归集户利息 + 加回当年累计预提受托费业绩报酬 + 投管费业绩报酬合计</span>`,
+        stOfMoney(c.gain), 'calc'),
+      inRow('V̄', '日均净值（计费基数）', `${money(c.prem)}（恒定路径）`, stOfMoney(c.prem), 'calc'),
+      inRow('d / D', '计提天数 / 年度分母', `${days} / 365`, 'ok', 'task'),
+      inRow('R', '基准年化利率', rateTxt,
+        pendKeys.has('benchmarkRate') ? 'pending' : 'ok', 'contract'),
+      inRow('U', '基本管理费率', '含权益组合：0.24%；固定收益组合（含支付组合）：0.12%', 'ok', 'contract'),
+      inRow('Y', '业绩档位费率', '档1（1~1.5 倍）：7.00%；档2（1.5~2 倍）：8.00%；档3（超 2 倍）：10.00%', 'ok', 'contract'),
+      inRow('c', '封顶费率 / 口径', '1.20%', 'ok', 'contract'),
+      inRow('T', '档位结构', '分档超额累进（基准倍数三档 1 / 1.5 / 2）', 'ok', 'contract'),
+      inRow('Df', '业绩折减', '无折减', 'ok', 'contract'),
+      inRow('H<sub>0</sub>', '期初净值规则', 'C<sub>0</sub> 扣计提在当年的上一年受托费业绩报酬 + 投管费业绩报酬合计', 'ok', 'contract')
+    ].join('');
+    const inTable = dwGrid('84px minmax(0,0.62fr) minmax(0,1.9fr) 92px 108px',
+      ['记号', '名称', '本次取值', '状态', '来源'], inRows);
+
+    // fx 公式组件：组件 / 计算什么 / 合同公式（参考）/ 本次演示处理 / 本次结果
+    const prorate = v => Math.round(v * days / 365);
+    const snap = n => fe ? fmt(n) : '—';
+    const fxRow = (code, cname, what, formula, how, res) => `<div class="dw-grid-row">
+        <div class="dw-cname"><span class="dw-code">${code}</span>${cname}</div>
+        <div>${what}</div>
+        <div class="dw-formula">${formula}</div>
+        <div>${how}</div>
+        <div>${res}</div>
+      </div>`;
+    const fxRows = [
+      fxRow('BF', '基本管理费', '本期基本管理费（演示折算）',
+        'F<sub>B</sub> = U × V̄ × d ÷ D（双轨 U<sub>1</sub>、U<sub>2</sub> 分别计）',
+        `本地演示折算：快照金额 ¥${snap(fe && fe.base)} × ${days} ÷ 365 = ¥${fe ? fmt(prorate(fe.base)) : '—'}（元取整；非引擎重算）`,
+        `<span class="dw-num">F<sub>B</sub> = ¥${fe ? fmt(prorate(fe.base)) : '—'}</span>`),
+      fxRow('BMN', '业绩基准净值', '合同期末「应达」基准线',
+        'B<sub>n</sub> = C<sub>0</sub> × (1 + r × d ÷ D)',
+        '当前查询日的代入过程待计算引擎提供；原始快照见下方参考。', '—'),
+      fxRow('PRF', '业绩报酬', '本期业绩报酬（演示折算）',
+        'P = Σ<sub>n</sub> (min(A<sub>n</sub>, G<sub>a,n</sub>⁺) − G<sub>a,n</sub>) × Y<sub>n</sub>',
+        `本地演示折算：快照金额 ¥${snap(fe && fe.perf)} × ${days} ÷ 365 = ¥${fe ? fmt(prorate(fe.perf)) : '—'}（元取整；非引擎重算）`,
+        `<span class="dw-num">P = ¥${fe ? fmt(prorate(fe.perf)) : '—'}</span>`),
+      fxRow('CAP', '封顶校验', '全年总费用不得超上限',
+        'c × C<sub>0</sub> vs F<sub>B</sub> + P（倒算型：托管 / 受托费实提流水倒算）',
+        '本地演示未重算封顶，不能据旧快照判断本期是否超额。',
+        '<span class="dw-num">封顶未校验</span><span class="dw-sub">本地演示不重算</span>'),
+      fxRow('NAV-ADJ', '净值调整', '期初扣前期业绩报酬、期末加回预提',
+        'H<sub>0</sub> = C<sub>0</sub> − 前期业绩报酬；A<sub>n</sub>（含预提）= 期末 + 本期预提',
+        '当前查询日的代入过程待计算引擎提供；原始快照见下方参考。', '—')
+    ].join('');
+    const fxTable = dwGrid('104px minmax(0,0.8fr) minmax(0,1.1fr) minmax(0,1.35fr) minmax(0,0.62fr)',
+      ['组件', '计算什么', '合同公式（参考）', '本次演示处理', '本次结果'], fxRows);
+
+    // 参与计算参数：记号 / 中文名 / 参数键 / 状态 / 原始备注
+    const pmRows = PM_KEYS.map(([code, name, key]) => {
+      const pend = pendKeys.has(key);
+      return `<div class="dw-grid-row">
+        <div class="dw-param">${code}</div>
+        <div>${name}</div>
+        <div class="dw-key">${key}</div>
+        <div class="dw-cell-c">${stTag(pend ? 'pending' : 'ok')}</div>
+        <div>${pend ? '待业务确认' : '生效'}</div>
+      </div>`;
+    }).join('');
+    const pmTable = dwGrid('72px 132px 200px 88px minmax(0,1fr)',
+      ['记号', '中文名', '参数键', '状态', '原始备注'], pmRows, 'pm-grid');
+
+    // 费用预估：费用项目 / 预估金额 / 占比 / 支付规则（金额与占比同上方合计条，合计行高亮）
+    const perfMode = c.kind === 'n' ? '纯管理费' : '加业绩';
+    const payBase = '按日计提、逐日累计、按季支付 15-20-2';
+    const payPerf = c.kind === 'n' ? '—' : '按年度口径（条款待确认）';
+    const feeTip = (name, text) => `<button class="th-btn th-tip" type="button" aria-expanded="false" aria-label="${name}计费口径说明" data-tip="${text}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.35 6.25a1.75 1.75 0 1 1 2.42 1.62c-.42.19-.62.48-.62.92v.26" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="8.05" cy="11.5" r=".95" fill="currentColor"/></svg></button>`;
+    const feeTable = `<table class="dw-tbl fee">
+        <colgroup><col style="width:20%"><col style="width:33%"><col style="width:12%"><col style="width:35%"></colgroup>
+        <thead><tr><th>费用项目</th><th class="c">预估金额（元）</th><th class="c">占比</th><th>支付规则</th></tr></thead>
+        <tbody>
+          <tr>
+            <th class="lb">基本管理费${feeTip('基本管理费', '费率 × 计费基数 × 天数')}</th>
+            <td class="r num">${fe ? fmt(fe.base) : '—'}</td>
+            <td class="c">${basePct || '—'}</td>
+            <td>${payBase}</td>
+          </tr>
+          <tr>
+            <th class="lb">业绩报酬${feeTip('业绩报酬', rule.title)}</th>
+            <td class="r num">${fe ? fmt(fe.perf) : '—'}</td>
+            <td class="c">${perfPct || '—'}</td>
+            <td>${payPerf}</td>
+          </tr>
+          <tr class="total">
+            <th class="lb">合计</th>
+            <td class="r num">${fe ? fmt(fe.total) : '—'}</td>
+            <td class="c">${fe ? '100%' : '—'}</td>
+            <td>—</td>
+          </tr>
+        </tbody>
+      </table>`;
+
+    // 估算参数：预估时间 / 查询日 / 期初、期末净值 / 已实现利率 / 业绩模式 / 折减 / 判档口径
+    const annualVal = annual == null ? '—' : `<span class="${annual < 0 ? 'down' : 'up'}">${annual.toFixed(2)}%<span class="unit">（年化）</span></span>`;
+    const estRows = [
+      `<tr><th class="lb">预估时间</th><td class="num">${dayTxt}</td><th class="lb">查询日</th><td class="num">${queryDay()}</td></tr>`,
+      `<tr><th class="lb">期初净值</th><td class="num">${money(c.prem)}</td><th class="lb">期末净值</th><td class="num">${money(c.gain)}</td></tr>`,
+      `<tr><th class="lb">已实现利率</th><td>${annualVal}</td><th class="lb">业绩模式</th><td><span class="path" data-tone="gold">${perfMode}</span></td></tr>`,
+      `<tr><th class="lb">业绩折减系数</th><td>${c.kind === 'n' ? '—' : '无折减'}</td><th class="lb">判档口径</th><td>年化 · 365 天折算</td></tr>`
+    ].join('');
+    const estTable = `<table class="dw-tbl">
+        <colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup>
+        <tbody>${estRows}</tbody>
+      </table>`;
+
+    // 达标机会：状态、实现利率与档位（不重算缺口，缺项按 — 处理）
+    const tierTxt = (() => {
+      if (annual == null || !rateBase) return '—';
+      const m = annual / rateBase;
+      if (m >= 2) return '最高档 10.00%';
+      if (m >= 1.5) return '档2 8.00%';
+      if (m >= 1) return '档1 7.00%';
+      return '尚未达档';
+    })();
+    // 达档情况：当前档位 / 最近目标 / 利差与缺口（基准利率口径单独跨列）
+    const tierTable = `<table class="dw-tbl">
+        <colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup>
+        <tbody>
+          <tr><th class="lb">当前已达档</th><td>${tierTxt}</td><th class="lb">最近目标</th><td>—</td></tr>
+          <tr><th class="lb">目标利差</th><td>—</td><th class="lb">缺口金额（估算）</th><td>—</td></tr>
+          <tr><th class="lb">基准利率 / 行情</th><td colspan="3">${rateTxt}</td></tr>
+        </tbody>
+      </table>`;
+    // 达标机会：三组键值并排，缺项按 — 处理
+    const chanceTable = `<table class="dw-tbl">
+        <colgroup><col style="width:14%"><col style="width:21%"><col style="width:14%"><col style="width:19%"><col style="width:14%"><col style="width:18%"></colgroup>
+        <tbody>
+          <tr><th class="lb">判档口径</th><td>年化 · 365 天折算</td><th class="lb">当前已达档</th><td>${tierTxt}</td><th class="lb">最近目标</th><td>—</td></tr>
+          <tr><th class="lb">目标利差</th><td>—</td><th class="lb">缺口金额（估算）</th><td colspan="3">—</td></tr>
+        </tbody>
+      </table>`;
+
+    // 底部备注标记：合同原文缺失、位图缺页、封顶未校验等需人工核对项
+    const noteMarks = ['公式本体丢失', 'rdt位图缺失', '封顶未校验', '需对原件核对'];
+
+    // 页签（欧拉页签）：输入参数 / 公式组件 / 参与计算参数
+    const tabBtn = (id, label) => `<button class="dw-tab" type="button" role="tab" id="dwTab-${id}" data-tab="${id}" aria-selected="${id === 'input'}" aria-controls="dwPanel-${id}"><span>${label}</span></button>`;
+    const tabsBar = `<div class="dw-tabs" role="tablist" aria-label="抽屉数据视图">
+        ${tabBtn('input', '输入参数')}
+        ${tabBtn('fx', '公式组件')}
+        ${tabBtn('pm', '参与计算参数')}
+      </div>`;
+
+    dwBody.innerHTML = `
+      <div class="dw-sec"><h3>费用预估</h3></div>
+      <div class="dw-tbl-wrap">${feeTable}</div>
+      <div class="dw-sec"><h3>估算参数</h3></div>
+      <div class="dw-tbl-wrap">${estTable}</div>
+      <div class="dw-sec"><h3>达档情况</h3></div>
+      <div class="dw-tbl-wrap">${tierTable}</div>
+      <div class="dw-sec"><h3>达标机会</h3></div>
+      <div class="dw-tbl-wrap">${chanceTable}</div>
+      ${tabsBar}
+      <section class="dw-panel" id="dwPanel-input" role="tabpanel" aria-labelledby="dwTab-input">
+        <div class="dw-scroll">${inTable}</div>
+      </section>
+      <section class="dw-panel" id="dwPanel-fx" role="tabpanel" aria-labelledby="dwTab-fx" hidden>
+        <div class="dw-scroll">${fxTable}</div>
+      </section>
+      <section class="dw-panel" id="dwPanel-pm" role="tabpanel" aria-labelledby="dwTab-pm" hidden>
+        <div class="dw-scroll">${pmTable}</div>
+      </section>
+      <div class="dw-marks">
+        <div class="t"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.6v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.3" r=".95" fill="currentColor"/></svg>备注标记</div>
+        <div class="dw-marks-tags">${noteMarks.map(m => `<span class="dw-mark">${m}</span>`).join('')}</div>
+      </div>`;
+
+    dwBody.scrollTop = 0;
+    dwOpener = opener || null;
+    dwMask.classList.add('is-open');
+    dwPanel.classList.add('is-open');
+    dwPanel.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('dw-lock');
+    document.getElementById('dwClose').focus();
+  }
+
+  function closeDrawer() {
+    if (!dwPanel.classList.contains('is-open')) return;
+    dwPanel.classList.remove('is-open');
+    dwMask.classList.remove('is-open');
+    dwPanel.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('dw-lock');
+    if (dwOpener) { dwOpener.focus(); dwOpener = null; }
+  }
+
+  dwMask.addEventListener('click', closeDrawer);
+  document.getElementById('dwClose').addEventListener('click', closeDrawer);
+  // 抽屉页签切换：输入参数 / fx 公式组件 / 参与计算参数
+  dwBody.addEventListener('click', e => {
+    const btn = e.target.closest('.dw-tab');
+    if (!btn) return;
+    const id = btn.dataset.tab;
+    dwBody.querySelectorAll('.dw-tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+    dwBody.querySelectorAll('.dw-panel').forEach(p => { p.hidden = p.id !== `dwPanel-${id}`; });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && dwPanel.classList.contains('is-open')) { closeDrawer(); return; }
+    // 抽屉内焦点简单闭环：Tab 不出抽屉
+    if (e.key !== 'Tab' || !dwPanel.classList.contains('is-open')) return;
+    const items = [...dwPanel.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')]
+      .filter(el => el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  // 首屏渲染
+  renderAll();
+</script>
+</body>
+</html>
