@@ -9,8 +9,9 @@
     /* color: 欧拉 Oula —— 金色主色，金 / 浅蓝点缀，中性灰画布 */
     --gold-1:#FFFAE6; --gold-2:#FFEEB5; --gold-3:#FCDE8B; --gold-4:#F0C45D;
     --gold-5:#E3A934; --gold-6:#D68E10; --gold-7:#B06B04; --gold-8:#8A4E00;
-    --primary:#D68E10;
-    --primary-deep:#B06B04;
+    /* 语义 primary 直接挂到欧拉金色阶：gold-6 / gold-7，避免出现与色阶不一致的独立色值 */
+    --primary:var(--gold-6);
+    --primary-deep:var(--gold-7);
     --secondary:#296CD1;
     --accent:#F0C45D;
     --bg:#FAFAFA;
@@ -87,51 +88,48 @@
   .topbar{display:flex;align-items:flex-start;gap:var(--s4);flex-wrap:wrap;padding-bottom:var(--s5)}
   .brand{display:flex;align-items:baseline;gap:var(--s3);min-width:0}
   .brand h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.02em}
-  .meta-date{font-size:14px;color:var(--muted);white-space:nowrap}
-  .date-input{
-    display:flex;align-items:center;gap:var(--s2);
-    height:34px;padding:0 10px 0 12px;
-    background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);
-    font-size:14px;color:var(--fg);font-family:var(--num);
-    transition:border-color .18s ease,box-shadow .18s ease;
+  /* 统计日：可点击切换日期（欧拉 DatePicker 浮层） */
+  .meta-date{
+    display:inline-flex;align-items:center;gap:4px;
+    height:28px;padding:0 6px;margin-left:-6px;
+    border:0;border-radius:var(--r-sm);background:transparent;
+    font-family:inherit;font-size:14px;color:var(--muted);white-space:nowrap;
+    cursor:pointer;transition:background .16s ease,color .16s ease;
   }
-  .date-input:hover{border-color:#D9D9D9}
-  .date-input:focus-within{border-color:var(--gold-3);box-shadow:0 0 0 3px rgba(214,142,16,.14)}
-  .date-input input{
-    border:0;outline:0;background:transparent;font:inherit;color:inherit;
-    width:96px;padding:0;
-  }
-  /* 触发/聚焦时只由外层 .date-input 出焦点环，输入框自身不出内边线 */
-  .date-input input:focus,
-  .date-input input:focus-visible{outline:0;border:0;box-shadow:none}
-  .date-input svg{color:var(--muted-2);flex:none}
+  .meta-date:hover{background:rgba(0,0,0,.04);color:var(--fg)}
+  .meta-date svg{color:var(--muted-2);transition:transform .18s ease,color .18s ease}
+  .meta-date[aria-expanded="true"]{color:var(--gold-7);background:var(--gold-1)}
+  .meta-date[aria-expanded="true"] svg{color:var(--gold-6);transform:rotate(180deg)}
+  .meta-date:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(214,142,16,.2)}
 
-  /* ---------- 页面级筛选行：合同名称 / 评估基准日 / 达标状态 ---------- */
-  .filters{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4);margin:0 0 var(--s3)}
+  /* ---------- 工具条：计算路径 tab（左）与筛选行（右）同排 ---------- */
+  .panel-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 var(--s3)}
+  .filters{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4);margin:0;flex:0 1 auto;min-width:0}
   .fl-field{display:flex;align-items:center;gap:var(--s2);min-width:0}
-  .fl-lb{flex:none;font-size:14px;font-weight:400;color:var(--muted);white-space:nowrap}
   .fl-search{flex:0 0 280px;min-width:0}
-  /* 日期 / 状态筛选器固定 200px 宽，内部值区自动撑满 */
-  .fl-date{width:200px;gap:8px;padding:0 10px 0 12px}
-  .fl-date input{flex:1;min-width:0;width:auto}
-  .fl-date .sep{flex:none;color:var(--muted-2)}
-  .fl-date input::-webkit-calendar-picker-indicator{opacity:.5;cursor:pointer}
-  .fl-date input::-webkit-calendar-picker-indicator:hover{opacity:.85}
-  .fl-select{
-    display:inline-flex;align-items:center;justify-content:space-between;gap:8px;flex:none;
-    width:200px;
-    height:34px;padding:0 10px 0 12px;
-    background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);
-    font-family:inherit;font-size:14px;color:var(--fg);white-space:nowrap;cursor:pointer;
-    transition:border-color .18s ease,box-shadow .18s ease;
-  }
-  .fl-select:hover{border-color:#D9D9D9}
-  .fl-select[aria-expanded="true"]{border-color:var(--gold-3);box-shadow:0 0 0 3px rgba(214,142,16,.14)}
-  .fl-select .val{font-weight:400;color:var(--fg)}
-  .fl-select .val[data-empty="1"]{color:var(--muted-2);font-weight:400}
-  .fl-select[data-on="1"] .val{color:var(--gold-7)}
-  .fl-select svg{color:var(--muted-2);transition:transform .18s ease}
-  .fl-select[aria-expanded="true"] svg{transform:rotate(180deg)}
+  /* 日期面板：欧拉 DatePicker 下拉（白卡 8px / 选中金色圆形 / 今日金描边 / 今天金链接） */
+  .tf-pop.is-date{width:296px;max-height:none;overflow:visible;padding:0}
+  .dp-head{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 4px}
+  .dp-title{font-size:14px;font-weight:600;color:#262626;font-family:var(--num)}
+  .dp-nav{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);cursor:pointer;transition:background .16s ease,color .16s ease}
+  .dp-nav:hover{background:#F5F5F5;color:var(--gold-7)}
+  .dp-nav:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(214,142,16,.2)}
+  .dp-week,.dp-days{display:grid;grid-template-columns:repeat(7,1fr)}
+  .dp-week{padding:6px 12px 2px}
+  .dp-week span{height:28px;line-height:28px;text-align:center;font-size:12px;color:var(--muted-2)}
+  .dp-days{padding:2px 12px 8px;row-gap:2px}
+  .dp-day{position:relative;display:grid;place-items:center;width:32px;height:32px;margin:0 auto;padding:0;border:0;border-radius:50%;background:transparent;font-family:var(--num);font-size:14px;color:#262626;cursor:pointer;transition:background .14s ease,color .14s ease}
+  .dp-day:hover{background:#F5F5F5}
+  .dp-day:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(214,142,16,.2)}
+  .dp-day.is-out{color:#C9CDD4}
+  .dp-day.is-today::before{content:"";position:absolute;inset:0;border:1px solid var(--gold-4);border-radius:50%;pointer-events:none}
+  .dp-day.is-sel,.dp-day.is-sel:hover{background:var(--grad-gold);color:var(--gold-8);font-weight:600}
+  .dp-day.is-sel::before{border-color:transparent}
+  .dp-day[disabled]{color:#C9CDD4;cursor:not-allowed;background:transparent}
+  .dp-foot{display:flex;align-items:center;padding:8px 12px;border-top:1px solid #F2F3F5}
+  .dp-today-btn{padding:0;border:0;background:transparent;font-family:inherit;font-size:14px;color:var(--gold-6);cursor:pointer}
+  .dp-today-btn:hover{color:var(--gold-5)}
+  .dp-today-btn[disabled]{color:#C9CDD4;cursor:not-allowed}
 
   .btn{
     display:inline-flex;align-items:center;gap:6px;
@@ -146,11 +144,70 @@
   .btn:active{transform:translateY(.5px)}
   .btn svg{color:var(--muted)}
   .btn-primary{
-    color:var(--primary-deep);background:var(--grad-gold);border-color:transparent;
+    color:var(--primary-deep);background:var(--grad-gold);border:0;
     font-weight:600;box-shadow:0 1px 2px rgba(176,107,4,.18);
   }
-  .btn-primary:hover{background:var(--grad-gold-hover);border-color:transparent}
+  .btn-primary:hover{background:var(--grad-gold-hover);border:0}
   .btn-primary svg{color:var(--primary-deep)}
+  .btn-danger{
+    height:34px;padding:0 14px;border:1px solid #FFCCC7;border-radius:var(--r-sm);
+    background:#FFF1F0;color:#CF1322;font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;
+    transition:background .18s ease,border-color .18s ease;
+  }
+  .btn-danger:hover{background:#FFE7E5;border-color:#FFA39E}
+
+  /* 合同写操作入口：上传 / 删除（行内与抽屉）+ 气泡二次确认 + 轻提示 */
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+  /* 操作列文字链接：与表头左对齐（无左偏移/内距），沿用欧拉规范黄 primary-6 */
+  .row-del{margin:0;padding:0;border:0;background:transparent;color:var(--gold-6);font-size:14px;font-family:inherit;line-height:20px;cursor:pointer;white-space:nowrap}
+  .row-del:hover,.row-del[aria-expanded="true"]{color:var(--gold-7);text-decoration:underline;text-underline-offset:3px}
+  .dw-del{height:28px;padding:0 10px;margin-right:8px;border:1px solid #D9D9D9;border-radius:var(--r-sm);background:transparent;color:#262626;font-size:13px;font-family:inherit;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+  .dw-del:hover{background:#F5F5F5;border-color:#BFBFBF}
+  .dw-del[aria-expanded="true"]{background:var(--gold-1);border-color:var(--gold-3);color:var(--gold-7)}
+  /* 删除二次确认：欧拉 Popconfirm 气泡（白卡 12px 圆角 / 20px 24px 内距 / 橙色实心警示图标 + 单行 16px 标题 / 取消白底描边 + 确认金色实心 28px 按钮 / 圆角指向箭头） */
+  .pf-pop{
+    position:fixed;left:0;top:0;z-index:92;width:max-content;max-width:min(380px,calc(100vw - 24px));
+    padding:20px 24px 18px;background:#fff;border-radius:12px;
+    box-shadow:0 6px 16px 0 rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05);
+    color:#252525;font-size:16px;line-height:24px;
+    opacity:0;transform:scale(.92);transform-origin:50% 0;pointer-events:none;
+    transition:opacity .16s ease,transform .16s ease;
+  }
+  .pf-pop.is-open{opacity:1;transform:none;pointer-events:auto}
+  .pf-pop.is-above{transform-origin:50% 100%}
+  .pf-pop .pf-message{display:flex;flex-wrap:nowrap;align-items:center;margin-bottom:24px}
+  .pf-pop .pf-ico{flex:none;margin:0 10px 0 0;color:#F77224;line-height:1}
+  .pf-pop .pf-ico svg{display:block;width:18px;height:18px}
+  .pf-pop .pf-text{margin:0;font-weight:400;color:#252525;word-break:break-word}
+  .pf-pop .pf-foot{display:flex;justify-content:flex-end;white-space:nowrap}
+  .pf-pop .pf-foot button{
+    display:inline-flex;align-items:center;justify-content:center;
+    height:28px;padding:0 10px;margin:0 0 0 10px;border-radius:6px;
+    font-family:inherit;font-size:14px;font-weight:400;line-height:1;cursor:pointer;
+    transition:background .16s ease,border-color .16s ease,color .16s ease;
+  }
+  .pf-pop .pf-foot .pf-cancel{color:#252525;background:#fff;border:1px solid #DEDEDE}
+  .pf-pop .pf-foot .pf-cancel:hover{background:#F5F5F5;border-color:#D9D9D9;color:#252525}
+  .pf-pop .pf-foot .pf-cancel:active{background:#F0F0F0}
+  .pf-pop .pf-foot .pf-ok{color:#633600;background:#F1CD8A;border:1px solid transparent}
+  .pf-pop .pf-foot .pf-ok:hover{background:#F6D89E}
+  .pf-pop .pf-foot .pf-ok:active{background:#E9BF74}
+  .pf-pop .pf-foot button:focus-visible{outline:2px solid #D68E10;outline-offset:1px}
+  .pf-pop .pf-arrow{position:absolute;z-index:1;display:block;pointer-events:none;width:16px;height:16px;overflow:hidden;top:0;transform:translateY(-100%)}
+  .pf-pop .pf-arrow::before{content:"";position:absolute;left:0;bottom:0;width:16px;height:8px;background:#fff;clip-path:path('M 0 8 A 4 4 0 0 0 2.82842712474619 6.82842712474619 L 6.585786437626905 3.0710678118654755 A 2 2 0 0 1 9.414213562373096 3.0710678118654755 L 13.17157287525381 6.82842712474619 A 4 4 0 0 0 16 8 Z')}
+  .pf-pop .pf-arrow::after{content:"";position:absolute;left:0;right:0;bottom:0;margin:auto;width:8.97px;height:8.97px;border-radius:0 0 2px 0;background:transparent;transform:translateY(50%) rotate(-135deg);box-shadow:2px 2px 5px rgba(0,0,0,.05);z-index:0}
+  .pf-pop.is-above .pf-arrow{top:auto;bottom:0;transform:translateY(100%) rotate(180deg)}
+  .cf-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+  /* 操作提示：欧拉 Message —— 顶部居中白卡（8px 圆角 / 9px 12px 内距 / 16px 状态实心圆图标 + 8px 间距 / 14px 22px 文字 / 浮层阴影），自动消失 */
+  .msg-layer{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px 0;pointer-events:none}
+  .msg-item{display:inline-flex;align-items:center;max-width:100%;padding:9px 12px;border-radius:var(--r-md);background:#fff;box-shadow:0 6px 16px 0 rgba(0,0,0,.08),0 3px 6px -4px rgba(0,0,0,.12),0 9px 28px 8px rgba(0,0,0,.05);color:#262626;font-size:14px;line-height:22px;opacity:0;transform:translateY(-8px);transition:opacity .2s ease,transform .2s ease}
+  .msg-item.is-open{opacity:1;transform:none}
+  .msg-item .msg-ico{flex:none;display:block;width:16px;height:16px;margin-right:8px}
+  .msg-item[data-type="success"] .msg-ico{color:#00B99A}
+  .msg-item[data-type="warning"] .msg-ico{color:#F77224}
+  .msg-item[data-type="error"] .msg-ico{color:#F54940}
+  .msg-item[data-type="info"] .msg-ico{color:#296CD1}
+  .msg-item .msg-text{min-width:0;word-break:break-word}
 
   /* ---------- KPI cards ---------- */
   .kpis{
@@ -159,21 +216,23 @@
   }
   .kpi{
     --tone:#D9D9D9;--tone-bg:#F5F5F7;--tone-fg:#8C8C8C;
-    /* 选中态专用斜对角渐变：左上角最浅，到右下角过渡为深色；整体 50% 透明 */
-    --tone-grad:linear-gradient(135deg,rgba(251,251,252,.5) 0%,rgba(245,245,247,.5) 100%);
+    /* 选中态专用斜向渐变（107deg）：左上角最浅，到右下角过渡为深色；整体 50% 透明 */
+    --tone-grad:linear-gradient(107deg,rgba(251,251,252,.5) 0%,rgba(245,245,247,.5) 100%);
     position:relative;
     display:flex;align-items:center;gap:14px;
     padding:14px 16px;
-    background:#FFF; /* 未选中：纯白底 */
-    border:1px solid #E9E9EF;
+    /* 高保真：未选中为纯白底 + 无描边 + 16px 弥散投影；描边用透明占位，避免选中时 1px 尺寸跳动 */
+    background:#FFF;
+    border:1px solid transparent;
     border-radius:8px;
+    box-shadow:0 0 16px 0 rgba(16,43,80,.08);
     cursor:pointer;user-select:none;
     transition:border-color .18s ease,background .18s ease,box-shadow .18s ease;
   }
-  .kpi:hover{border-color:var(--tone);box-shadow:0 2px 10px rgba(16,43,80,.07)}
-  /* 选中态：卡片自身色系的边框高亮 + 同色系渐变底 */
+  .kpi:hover{border-color:var(--tone);box-shadow:0 0 16px 0 rgba(16,43,80,.16)}
+  /* 选中态：卡片自身色系描边高亮 + 同色系渐变底 + 加强投影（0 0 16px rgba(16,43,80,.16)） */
   .kpi[aria-pressed="true"],
-  .kpi[aria-pressed="true"]:hover{border-color:var(--tone);background:var(--tone-grad);box-shadow:0 2px 10px rgba(16,43,80,.07)}
+  .kpi[aria-pressed="true"]:hover{border-color:var(--tone);background:var(--tone-grad);box-shadow:0 0 16px 0 rgba(16,43,80,.16)}
   .kpi:active{transform:translateY(.5px)}
   .kpi-ico{
     display:grid;place-items:center;flex:none;
@@ -197,25 +256,20 @@
   .kpi-ring .fill{stroke:currentColor}
   .kpi[data-tone="blue"]{
     --tone:#4C8DF6;--tone-bg:#EDF3FE;--tone-fg:#3D7BE0;
-    --tone-grad:linear-gradient(135deg,rgba(248,251,255,.5) 0%,rgba(231,240,254,.5) 100%);
+    --tone-grad:linear-gradient(107deg,rgba(248,251,255,.5) 0%,rgba(231,240,254,.5) 100%);
   }
   .kpi[data-tone="orange"]{
     --tone:#F7A33C;--tone-bg:#FFF6E5;--tone-fg:#EF9A1E;
-    --tone-grad:linear-gradient(135deg,rgba(255,252,245,.5) 0%,rgba(255,239,214,.5) 100%);
-  }
-  .kpi[data-tone="cyan"]{
-    --tone:#17C3B9;--tone-bg:#E4F8F7;--tone-fg:#00AAA1;
-    --tone-grad:linear-gradient(135deg,rgba(243,253,252,.5) 0%,rgba(221,245,243,.5) 100%);
+    --tone-grad:linear-gradient(107deg,rgba(255,252,245,.5) 0%,rgba(255,239,214,.5) 100%);
   }
   .kpi[data-tone="green"]{
     --tone:#3CC47C;--tone-bg:#E8F8EF;--tone-fg:#27B36A;
-    --tone-grad:linear-gradient(135deg,rgba(245,252,248,.5) 0%,rgba(225,245,235,.5) 100%);
+    --tone-grad:linear-gradient(107deg,rgba(245,252,248,.5) 0%,rgba(225,245,235,.5) 100%);
   }
   .kpi[data-tone="violet"]{
     --tone:#9A6BF5;--tone-bg:#F2EDFE;--tone-fg:#8657E8;
-    --tone-grad:linear-gradient(135deg,rgba(250,247,255,.5) 0%,rgba(237,229,253,.5) 100%);
+    --tone-grad:linear-gradient(107deg,rgba(250,247,255,.5) 0%,rgba(237,229,253,.5) 100%);
   }
-
   /* ---------- panel ---------- */
   /* 表格面板去框：无边框、圆角、投影与内边距，内容与画板内容区左边界对齐 */
   .panel{
@@ -233,7 +287,7 @@
     display:flex;align-items:center;gap:2px;
     flex:0 1 auto;min-width:0;
     width:fit-content;max-width:100%;
-    margin:0 0 var(--s3);
+    margin:0;
     padding:2px;
     background:rgba(0,0,0,.04);border:0;border-radius:4px;
   }
@@ -245,7 +299,7 @@
     display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:none;
     height:28px;padding:0 10px;border:0;border-radius:4px;
     background:transparent;cursor:pointer;
-    font-size:14px;font-weight:500;line-height:22px;color:rgba(0,0,0,.65);font-family:inherit;white-space:nowrap;
+    font-size:14px;font-weight:400;line-height:22px;color:rgba(0,0,0,.65);font-family:inherit;white-space:nowrap;
     transition:background .16s ease,color .16s ease,box-shadow .16s ease;
   }
   /* 计数胶囊：16px 高 pill，选中/未选中同款 6% 黑底 */
@@ -323,7 +377,7 @@
     margin-left:auto;min-width:28px;height:28px;padding:0 10px;
     border:0;border-radius:4px;
     background:transparent;cursor:pointer;white-space:nowrap;
-    font-size:14px;font-weight:500;color:rgba(0,0,0,.65);font-family:inherit;
+    font-size:14px;font-weight:400;color:rgba(0,0,0,.65);font-family:inherit;
     transition:background .16s ease,color .16s ease,box-shadow .16s ease;
   }
   .tab-more[hidden]{display:none}
@@ -364,10 +418,11 @@
   .th-btn{
     position:relative;display:grid;place-items:center;flex:none;
     width:22px;height:22px;padding:0;
-    border:0;border-radius:4px;background:transparent;color:#8C8C8C;cursor:pointer;
+    border:0;border-radius:4px;background:transparent;color:#C7C7C7;cursor:pointer;
     transition:background .16s ease,color .16s ease;
   }
-  .th-btn:hover{background:rgba(0,0,0,.06);color:var(--gold-7)}
+  /* 默认灰与排序双三角同色（#C7C7C7），悬浮加深到 #9A9A9A；展开/生效才转金 */
+  .th-btn:hover{background:rgba(0,0,0,.06);color:#9A9A9A}
   .th-btn[aria-expanded="true"]{background:var(--gold-1);color:var(--gold-7)}
   /* 已生效的搜索 / 筛选：图标转金 + 右上角金点 */
   .th-btn[data-on="1"]{color:var(--gold-6)}
@@ -470,21 +525,21 @@
   .th-sort:hover .sort-ico path{fill:#9A9A9A}
   th[aria-sort="ascending"] .sort-ico .up,
   th[aria-sort="descending"] .sort-ico .down{fill:var(--gold-6)}
-  /* 表头字段说明面板 / 抽屉内计费口径气泡：欧拉白卡（fixed 挂 body，与 tf-pop 同口径；层级需高于抽屉 71） */
+  /* 提示气泡（表头字段说明 / 抽屉内计费口径共用）：欧拉 Tooltip 样式 —— 黑底半透明 + 白字，悬停即显 */
   .tip-pop{
     position:fixed;left:0;top:0;z-index:72;
-    width:auto;max-width:280px;padding:12px 14px;
-    background:var(--card);border:0;border-radius:8px;
-    box-shadow:0 12px 32px rgba(16,43,80,.16),0 2px 8px rgba(16,43,80,.06);
-    font-size:12px;font-weight:400;line-height:1.7;color:var(--muted);
+    width:auto;max-width:280px;padding:6px 8px;
+    background:rgba(0,0,0,.85);border:0;border-radius:6px;
+    box-shadow:0 6px 16px rgba(0,0,0,.12),0 3px 6px rgba(0,0,0,.08);
+    font-size:14px;font-weight:400;line-height:1.5;color:#FFFFFF;
     opacity:0;transform:translateY(-4px);pointer-events:none;
     transition:opacity .16s ease,transform .16s ease;
   }
   .tip-pop.is-open{opacity:1;transform:none;pointer-events:auto}
-  .tip-pop h5{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--fg);line-height:1.6}
-  .tip-pop p{margin:0}
+  .tip-pop h5{margin:0 0 2px;font-size:14px;font-weight:600;color:#FFFFFF;line-height:1.5}
+  .tip-pop p{margin:0;color:rgba(255,255,255,.92)}
   /* 无标题的纯说明气泡（抽屉内计费口径）：正文 14px 直接读 */
-  .tip-pop.is-plain p{font-size:14px;line-height:1.6}
+  .tip-pop.is-plain p{font-size:14px;line-height:1.5}
   tbody td{
     height:40px;padding:0 var(--s3);line-height:20px;
     border-bottom:1px solid var(--border-soft);
@@ -502,24 +557,28 @@
   /* 带数字排序的列（期初/期末净值、基准利率、参数状态、管理费、业绩报酬、合计、已实现利率、达标距离）统一右对齐 */
   thead th[data-sort]{text-align:right}
   thead th[data-sort] .th-op{justify-content:flex-end}
-  tbody td:nth-child(3),tbody td:nth-child(4),tbody td:nth-child(5),
+  tbody td:nth-child(2),tbody td:nth-child(3),tbody td:nth-child(4),
   tbody td:nth-child(6),tbody td:nth-child(7),tbody td:nth-child(8),
-  tbody td:nth-child(9),tbody td:nth-child(11),tbody td:nth-child(12){text-align:right}
+  tbody td:nth-child(9),tbody td:nth-child(12),tbody td:nth-child(13){text-align:right}
 
-  /* 首列 / 末列横向悬浮：横向滚动时固定，遮挡下方内容 */
+  /* 首列 / 末两列横向悬浮：横向滚动时固定，遮挡下方内容（「达标状态」与「操作」同组钉在右侧） */
   thead th:first-child,
   tbody td:first-child{position:sticky;left:0;z-index:3;background:var(--row-bg)}
   thead th:last-child,
   tbody td:last-child{position:sticky;right:0;z-index:3;background:var(--row-bg)}
+  /* 倒数第二列（达标状态）：紧随操作列悬浮，偏移量由脚本按操作列实宽写入 --ops-col-w */
+  thead th:nth-last-child(2),
+  tbody td:nth-last-child(2){position:sticky;right:var(--ops-col-w,96px);z-index:3;background:var(--row-bg)}
   thead th:first-child,
+  thead th:nth-last-child(2),
   thead th:last-child{z-index:6;background:#F5F5F5}
   /* 左列左侧被滚出 / 右侧仍可滚时，才加遮挡阴影（不画竖线边线） */
   .table-wrap.is-x-scrolled th:first-child,
   .table-wrap.is-x-scrolled td:first-child{
     box-shadow:8px 0 14px -6px rgba(16,43,80,.2);
   }
-  .table-wrap.is-x-more th:last-child,
-  .table-wrap.is-x-more td:last-child{
+  .table-wrap.is-x-more th:nth-last-child(2),
+  .table-wrap.is-x-more td:nth-last-child(2){
     box-shadow:-8px 0 14px -6px rgba(16,43,80,.2);
   }
 
@@ -532,12 +591,13 @@
   .empty-block img{width:108px;height:108px;user-select:none;pointer-events:none}
   .empty-block p{margin:0;font-size:14px;line-height:22px;color:var(--muted-2)}
 
-  /* 合同名：primary-6（#D68E10）黄色 + 右侧进入箭头 */
+  /* 合同名：中性黑 #262626 + 右侧 Ant Design RightOutlined 进入图标；超长单行省略 */
   .link{
-    display:inline-flex;align-items:center;gap:4px;vertical-align:middle;
-    color:var(--gold-6);font-weight:400;text-decoration:none;border-radius:4px;
+    display:inline-flex;align-items:center;gap:4px;vertical-align:middle;max-width:240px;
+    color:#262626;font-weight:400;text-decoration:none;border-radius:4px;
   }
-  .link:hover{color:var(--gold-7);text-decoration:underline;text-underline-offset:3px}
+  .link .link-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .link:hover{color:#262626;text-decoration:underline;text-underline-offset:3px}
   .link .chev-link{flex:none;color:inherit;transition:transform .18s ease}
   .link:hover .chev-link{transform:translateX(2px)}
   .range{font-family:var(--num);font-size:14px;color:#262626;white-space:nowrap}
@@ -554,8 +614,10 @@
   /* 欧拉 Tag 统一几何（全页唯一来源）：高 20px / 左右 7px / 内距 4px / 字 12px-18px / 胶囊 56px
      所有胶囊类控件只覆盖配色与交互，不得再各自写 height / padding / gap / radius */
   .params,.tag-now,.path,.chip,.src,.dw-yr .tg,.dw-st,.dw-mark{
-    box-sizing:border-box;display:inline-flex;align-items:center;gap:var(--tag-gap);
+    box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:var(--tag-gap);
     height:var(--tag-h);padding:0 var(--tag-px);border-radius:var(--tag-r);
+    /* 描边统一 1px solid（不描边的标签用透明描边占位）：外框恒为 20px，上下左右描边对称居中，不撑高不压缩文字 */
+    border:1px solid transparent;
     font-family:var(--font);font-size:var(--tag-fs);line-height:var(--tag-lh);
     white-space:nowrap;vertical-align:middle;
   }
@@ -563,12 +625,13 @@
   /* params: 参数状态胶囊（点击展开参数就绪气泡） */
   .params{
     margin:0;
-    background:#FDF7EF;border:1px solid transparent;
+    /* 描边 tag：透明底 + 描边，待确认金色描边 */
+    background:transparent;border:1px solid var(--gold-3);
     cursor:pointer;
     transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
   }
   .params .frac{font-size:12px;font-weight:600;letter-spacing:.01em;color:#E8912D}
-  .params[data-s="done"]{background:var(--card);border-color:#ECEEF2}
+  .params[data-s="done"]{background:transparent;border-color:var(--tag-default-border)}
   .params[data-s="done"] .frac{color:#334155}
   /* 尾部箭头跟随文字色：pending 橙、done 灰，与 .frac 同色 */
   .params .chev{display:inline-flex;color:#E8912D;transition:transform .18s ease}
@@ -580,7 +643,7 @@
 
   /* 参数就绪气泡：fixed 挂 body，避免被表格横向滚动区裁剪 */
   .param-pop{
-    position:fixed;left:0;top:0;z-index:62;width:400px;max-width:calc(100vw - 24px);
+    position:fixed;left:0;top:0;z-index:62;width:540px;max-width:calc(100vw - 24px);
     padding:10px 16px 6px;
     background:var(--card);border:1px solid #EDEFF3;border-radius:8px;
     box-shadow:0 12px 28px rgba(16,43,80,.14),0 2px 6px rgba(16,43,80,.06);
@@ -600,10 +663,14 @@
   }
   .param-pop h4{margin:0;padding:2px 0 9px;font-size:13px;font-weight:600;color:var(--fg)}
   .param-pop .pp-row{
-    display:grid;grid-template-columns:minmax(0,1fr) auto 52px;align-items:center;gap:12px;
+    display:grid;grid-template-columns:minmax(0,1fr) auto 52px 70px 86px;align-items:center;gap:8px;
     padding:9px 0;border-top:1px solid var(--border-soft);
     font-size:12.5px;line-height:1.5;
   }
+  .param-pop .pp-row.head{padding:6px 0;font-size:12px;color:var(--muted-2)}
+  .param-pop .pp-row.head .ps{color:inherit;font-weight:400}
+  .param-pop .pp-src{display:flex;justify-content:flex-start}
+  .param-pop .pp-note{font-size:12px;color:var(--muted);white-space:nowrap}
   .param-pop .pk{font-family:"Inter",ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .param-pop .pn{color:var(--muted);text-align:right;white-space:nowrap}
   .param-pop .ps{font-size:12px;font-weight:500;text-align:right;white-space:nowrap}
@@ -612,28 +679,28 @@
 
   /* 费用 / 合计 / 计算路径 / 达标列 */
   .money-strong{font-family:var(--num);font-size:14px;font-weight:600;color:var(--fg)}
-  /* 「往期」胶囊：金色可点击态，尾部带下三角，点击展开往期记录 */
+  /* 「往期」胶囊：无底色可点击态，尾部带下三角，点击展开往期记录 */
   .tag-now{
-    margin:0;font-weight:500;
-    color:var(--gold-7);background:var(--gold-1);
-    border:1px solid #F2D894;
+    margin:0;font-weight:400;
+    color:var(--tag-default-text);background:transparent;
+    border:1px solid var(--tag-default-border);
     cursor:pointer;
-    transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
+    transition:border-color .18s ease,color .18s ease;
   }
-  .tag-now:hover{background:var(--gold-2);border-color:var(--gold-4);box-shadow:0 1px 3px rgba(176,107,4,.16)}
+  .tag-now:hover{border-color:rgba(0,0,0,.45);color:var(--fg)}
   .tag-now:active{transform:translateY(.5px)}
-  .tag-now:focus,.tag-now:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(214,142,16,.2)}
+  .tag-now:focus,.tag-now:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(0,0,0,.12)}
   .tag-now svg{flex:none}
   .tag-now .tag-chev{color:inherit;transition:transform .18s ease}
-  /* 选中态：仅底色加深，描边、字重、投影全程保持与默认态一致 */
+  /* 展开态：同样不加底色，仅描边加深 + 箭头翻转 */
   .tag-now[aria-expanded="true"]{
-    background:var(--gold-2);border-color:#F2D894;font-weight:500;box-shadow:none;
+    border-color:rgba(0,0,0,.45);color:var(--fg);font-weight:400;box-shadow:none;
   }
   .tag-now[aria-expanded="true"]:hover,
   .tag-now[aria-expanded="true"]:active,
   .tag-now[aria-expanded="true"]:focus,
   .tag-now[aria-expanded="true"]:focus-visible{
-    background:var(--gold-2);border-color:#F2D894;font-weight:500;box-shadow:none;
+    border-color:rgba(0,0,0,.45);color:var(--fg);font-weight:400;box-shadow:none;
   }
   .tag-now[aria-expanded="true"] .tag-chev{transform:rotate(180deg)}
 
@@ -642,38 +709,45 @@
 
   /* 往期记录浮层：年份 / 金额 / 封顶核对 */
   .past-pop{
-    position:fixed;left:0;top:0;z-index:60;width:420px;max-width:calc(100vw - 24px);padding:16px 16px 12px;
-    background:var(--card);border:1px solid #EDEFF3;border-radius:12px;
-    box-shadow:0 16px 36px rgba(16,43,80,.16),0 2px 8px rgba(16,43,80,.06);
+    position:fixed;left:0;top:0;z-index:60;width:264px;max-width:calc(100vw - 24px);padding:4px;
+    background:var(--card);border:0;border-radius:8px;
+    /* 欧拉下拉投影 --shadow-medium */
+    box-shadow:0 6px 16px rgba(0,0,0,.08);
     opacity:0;transform:translateY(-4px);pointer-events:none;
     transition:opacity .16s ease,transform .16s ease;
   }
   .past-pop.is-open{opacity:1;transform:none;pointer-events:auto}
-  .past-pop h4{margin:0 0 8px;font-size:14px;font-weight:600;line-height:1.4;color:var(--fg)}
-  .past-pop table{min-width:0;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 6px}
+  .past-pop h4{margin:0 0 4px;padding:0;font-size:14px;font-weight:600;line-height:22px;color:var(--fg)}
+  .past-pop table{min-width:0;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 4px}
   .past-pop thead th{
-    position:static;height:auto;padding:6px 8px;border:0;background:transparent;
-    text-align:left;white-space:nowrap;
-    font-size:12px;font-weight:600;color:var(--muted-2);
+    position:static;height:32px;padding:0 4px;border:0;background:transparent;
+    text-align:right;white-space:nowrap;
+    font-size:12px;font-weight:400;color:var(--muted-2);
   }
-  .past-pop thead th:first-child{width:44%}
-  .past-pop thead th:nth-child(2){width:28%}
+  .past-pop thead th:first-child{width:36%}
+  .past-pop thead th:nth-child(2){width:34%}
+  /* 年份列左对齐，其余列右对齐，行高统一 32px */
   .past-pop tbody td{
-    position:static;height:auto;padding:10px 8px;border:0;background:transparent;
-    white-space:nowrap;
-    font-family:var(--num);font-size:14px;font-weight:600;color:var(--fg);
+    position:static;height:32px;padding:0 4px;border:0;background:transparent;
+    white-space:nowrap;text-align:right;vertical-align:middle;
+    font-family:var(--num);font-size:14px;font-weight:400;line-height:20px;color:var(--fg);
   }
   .past-pop thead th:first-child,
-  .past-pop tbody td:first-child{position:static;left:auto;padding-left:10px;z-index:auto}
+  .past-pop tbody td:first-child{position:static;left:auto;text-align:left;z-index:auto}
   .past-pop thead th:last-child,
-  .past-pop tbody td:last-child{position:static;right:auto;width:auto;padding-right:10px;z-index:auto}
+  .past-pop tbody td:last-child{position:static;right:auto;width:auto;z-index:auto}
   /* 仅「本年度」行做高亮，往期行不加斑马纹 */
   .past-pop tbody tr.is-cur{background:#FFF5E0}
   .past-pop tbody tr.is-cur td{color:var(--gold-7)}
-  .past-pop tbody tr.is-cur td:first-child{border-radius:8px 0 0 8px}
-  .past-pop tbody tr.is-cur td:last-child{color:var(--gold-5);font-weight:500;border-radius:0 8px 8px 0}
-  /* 欧拉 Tag（线框型）：几何见上文统一规则，此处只定配色 */
-  .path,.chip,.src,.dw-yr .tg{
+  .past-pop tbody tr.is-cur td:first-child{border-radius:4px 0 0 4px}
+  .past-pop tbody tr.is-cur td:last-child{color:var(--gold-5);font-weight:400;border-radius:0 4px 4px 0}
+  /* 欧拉 Tag（默认型：透明底 + 浅灰描边，几何见上文统一规则）：计算路径 / 来源 / 往期年度标签
+     语义状态胶囊 .chip 仍为透明底 + 语义色描边 */
+  .path,.src,.dw-yr .tg{
+    background:transparent;border:1px solid var(--tag-default-border);
+    font-weight:400;color:var(--tag-default-text);
+  }
+  .chip{
     background:transparent;border:1px solid rgba(0,0,0,.15);
     font-weight:400;color:#595959;
   }
@@ -682,36 +756,55 @@
   .dist{font-size:14px;color:#262626;white-space:nowrap}
 
   /* status chip：欧拉 Tag 语义色（透明底 + 彩色描边 + 彩色文字） */
-  .chip .pt{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
   .chip[data-s="pending"]{border-color:#F77224;color:#F77224}
   .chip[data-s="edge"]{border-color:#296CD1;color:#296CD1}
   .chip[data-s="done"]{border-color:#00B99A;color:#00B99A}
   .chip[data-s="offset"]{border-color:#D48806;color:#D48806}
   .chip[data-s="none"]{border-color:rgba(0,0,0,.15);color:#595959}
+  
+    /* 封顶核对：圆点 + 文字（不用 tag 描边） */
+    .cap-st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;line-height:20px;color:#262626}
+    .cap-st i{flex:none;width:6px;height:6px;border-radius:50%;background:#BFBFBF}
+    .cap-st[data-s="cap"] i{background:var(--gold-6)} /* 已封顶圆点 = 欧拉 gold-6（#D68E10），不走 primary 语义色 */
+    .cap-st[data-s="ok"] i{background:var(--secondary)}
+    .cap-st[data-s="none"] i{background:var(--gray-fg)}
 
-  /* ---------- pagination ---------- */
+  /* ---------- pagination：南方欧拉规范 v3.0「组合分页器」 ----------
+     共 N 项 + 页码组（32×32 按钮，间距 4）+ [N条/页] 下拉（94×32）+ 跳至 [48×32] 页；大组间距 8 */
   .panel-foot{
     display:flex;align-items:center;gap:var(--s4);flex-wrap:wrap;
     padding:var(--s4) 0 0;
     font-size:14px;color:var(--muted);
   }
-  .pager{margin-left:auto;display:flex;align-items:center;gap:var(--s1)}
+  .pager{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .pager[hidden]{display:none}
-  .size{
-    display:inline-flex;align-items:center;gap:6px;
-    height:30px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-sm);
-    background:var(--card);font-size:14px;color:var(--muted);cursor:pointer;
-  }
+  .pg-total{font-size:14px;line-height:22px;color:#262626;white-space:nowrap}
+  .pg-pages{display:flex;align-items:center;gap:4px}
   .pg{
-    display:grid;place-items:center;min-width:30px;height:30px;padding:0 6px;
-    border:1px solid transparent;border-radius:var(--r-sm);
-    background:transparent;color:var(--muted);font-size:14px;font-family:var(--num);
-    cursor:pointer;transition:background .16s ease,color .16s ease,border-color .16s ease;
+    display:grid;place-items:center;min-width:32px;height:32px;padding:0 6px;
+    border:0;border-radius:var(--r-sm);
+    background:transparent;color:#262626;font-size:14px;line-height:22px;font-family:var(--font);
+    cursor:pointer;transition:background .16s ease,color .16s ease;
   }
-  .pg:hover{background:var(--gold-1)}
-  .pg[aria-current="page"]{background:var(--grad-gold);color:var(--primary-deep);font-weight:600}
-  .pg.nav[disabled]{color:#CBD5E1;cursor:not-allowed;background:transparent}
-  .gap{color:var(--muted-2);padding:0 2px}
+  .pg:hover{background:rgba(0,0,0,.04)}
+  .pg[aria-current="page"]{background:var(--gold-1);color:var(--primary-deep)}
+  .pg.nav[disabled]{color:var(--gray);cursor:not-allowed;background:transparent}
+  .pg-dots{display:inline-flex;align-items:center;justify-content:center;gap:2.5px;width:32px;height:32px}
+  .pg-dots i{width:2.5px;height:2.5px;border-radius:50%;background:#262626}
+  .pg-size{
+    display:inline-flex;align-items:center;justify-content:space-between;gap:4px;
+    width:94px;height:32px;padding:0 12px;border:1px solid #D9D9D9;border-radius:var(--r-sm);
+    background:var(--card);color:#262626;font-size:14px;line-height:22px;font-family:var(--font);cursor:pointer;
+  }
+  .pg-size:hover{border-color:var(--gold-4)}
+  .pg-size svg{flex:none}
+  .pg-jump{display:inline-flex;align-items:center;gap:8px;font-size:14px;line-height:22px;color:#262626;white-space:nowrap}
+  .pg-input{
+    width:48px;height:32px;padding:0 12px;border:1px solid #D9D9D9;border-radius:var(--r-sm);
+    background:var(--card);color:#262626;font-family:var(--font);font-size:14px;line-height:22px;text-align:center;
+    caret-color:var(--primary);
+  }
+  .pg-input:focus,.pg-input:focus-visible{outline:none;border-color:var(--gold-4);box-shadow:0 0 0 2px rgba(240,196,93,.12)}
 
   /* focus visibility */
   a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{
@@ -747,8 +840,7 @@
     display:flex;align-items:center;flex-wrap:wrap;gap:var(--tag-space);
   }
   .dw-eyebrow{display:flex;align-items:center;flex-wrap:wrap;gap:var(--tag-space);margin-left:var(--tag-gap)}
-  /* 头部胶囊：与 18px 合同名同排，取 24px 头部档位（与公式条 .fb-tag 同高），内距等比放大 */
-  .dw-eyebrow .path,.dw-eyebrow .chip{height:24px;padding:0 10px;gap:6px}
+  /* 头部胶囊与抽屉内其他标签同规格：沿用统一 20px 欧拉 Tag 几何，不单独放大 */
   .dw-name{margin:0;min-width:0;font-size:18px;font-weight:600;line-height:1.35;letter-spacing:-.01em}
   .dw-close{
     display:grid;place-items:center;flex:none;
@@ -809,10 +901,7 @@
   .dw-yr .sy{font-style:normal;font-weight:500;margin-left:4px}
   .dw-yr .sy sub{font-size:.86em;line-height:0}
   .dw-yr .tg{margin-left:var(--tag-space);border-color:#D48806;color:#D48806}
-  /* 合成占位为填充型胶囊：浅橙底、无描边；任务参数 / 合同标准仍为线框型 */
-  .src[data-src="calc"]{background:var(--tag-warning-bg);border-color:transparent;color:#D48806}
-  .src[data-src="task"]{border-color:#296CD1;color:#296CD1}
-  .src[data-src="contract"]{border-color:rgba(0,0,0,.15);color:#595959}
+  /* 来源列统一为欧拉线框 Tag（几何与配色沿用上方 .src 口径，不按来源类型分色） */
   /* 备注标记：抽屉底部需人工核对的橙色胶囊组 */
   .dw-marks{margin-top:14px;padding:12px 14px;background:var(--tag-warning-bg);border-radius:8px}
   .dw-marks .t{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;line-height:1.5;color:#262626}
@@ -864,8 +953,8 @@
   .dw-tbl .down{font-family:var(--num);font-weight:600;color:var(--rate-down)}
   /* 利率后的单位/口径说明（如「（年化）」）不跟随涨跌色，保持正文黑 */
   .dw-tbl .up .unit,.dw-tbl .down .unit{font-family:var(--font);font-weight:400;color:#262626}
-  /* 估算参数里的金色 Tag（业绩模式）：几何沿用统一规则，只覆盖配色，无描边 */
-  .dw-tbl .path[data-tone="gold"]{background:var(--gold-1);border:0;height:var(--tag-h);color:var(--gold-7)}
+  /* 估算参数里的金色 Tag（业绩模式）：几何沿用统一规则，只覆盖配色，不填充底色 */
+  .dw-tbl .path[data-tone="gold"]{background:transparent;border-color:var(--gold-4);color:var(--gold-7)}
 
   /* ---------- 抽屉页签（欧拉页签：文案，选中态深色字 + 金色下划线） ---------- */
   .dw-tabs{
@@ -897,6 +986,112 @@
     .dw-head,.dw-body{padding-left:14px;padding-right:14px}
   }
 
+  /* ---------- 人工审核：入口 / 队列 / 弹窗 ---------- */
+  .review-entry[aria-pressed="true"]{background:var(--gold-1);border-color:var(--gold-3);color:var(--gold-7)}
+  .rv-badge{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 5px;border-radius:82px;background:#F77224;color:#fff;font-family:var(--num);font-size:12px;font-weight:600;line-height:16px}
+  .row-ops{display:inline-flex;align-items:center;gap:10px}
+  .row-audit,.rv-go{margin:0;padding:0;border:0;background:transparent;color:var(--gold-6);font-size:14px;font-family:inherit;line-height:20px;cursor:pointer;white-space:nowrap}
+  .row-audit:hover,.rv-go:hover{color:var(--gold-7);text-decoration:underline;text-underline-offset:3px}
+  .chip[data-s="rejected"]{border-color:#CF1322;color:#CF1322}
+
+  #boardView[hidden]{display:none}
+  .review-view{margin-top:var(--s1)}
+  .review-view[hidden]{display:none}
+  .rv-head{display:flex;align-items:flex-start;gap:var(--s4);flex-wrap:wrap;padding:4px 0 14px}
+  .rv-head-txt{min-width:0;flex:1 1 420px}
+  .rv-head h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+  .rv-head p{margin:6px 0 0;font-size:14px;line-height:22px;color:var(--muted)}
+  .rv-stats{display:flex;align-items:center;gap:8px;flex:none}
+  .rv-stat{display:inline-flex;align-items:baseline;gap:4px;height:32px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-sm);font-size:13px;line-height:30px;color:var(--muted);background:#fff;white-space:nowrap}
+  .rv-stat b{font-family:var(--num);font-size:16px;font-weight:600;color:var(--fg)}
+  .rv-block{margin-top:16px}
+  .rv-block-head{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+  .rv-block-head h3{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600;color:var(--fg)}
+  .rv-block-head h3::before{content:"";flex:none;width:4px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--gold-4) 0%,var(--gold-6) 100%)}
+  .rv-count{font-size:14px;color:var(--muted-2)}
+  .rv-tbl-wrap{border:1px solid var(--border);border-radius:8px;overflow-x:auto;background:#fff}
+  /* 队列表格不继承主表口径（2280px 最小宽 / 吸顶表头 / 吸附列） */
+  table.rv-tbl{width:100%;min-width:960px;border-collapse:collapse;border-spacing:0;table-layout:auto}
+  .rv-tbl th,.rv-tbl td{height:40px;padding:0 12px;font-size:14px;line-height:20px;text-align:left;color:#262626;border-bottom:1px solid var(--border-soft);white-space:nowrap;background:transparent;vertical-align:middle}
+  .rv-tbl thead th{position:static;z-index:auto;height:40px;background:#F5F5F5;border-bottom:1px solid var(--border);font-weight:600;color:#262626;white-space:nowrap}
+  .rv-tbl thead th:first-child,.rv-tbl tbody td:first-child{position:static;padding-left:16px;background:transparent}
+  .rv-tbl thead th:last-child,.rv-tbl tbody td:last-child{position:static;right:auto;z-index:auto;width:auto;padding-right:16px;background:transparent}
+  .rv-tbl thead th:last-child{background:#F5F5F5}
+  .rv-tbl tbody tr{cursor:default;--row-bg:#fff}
+  .rv-tbl tbody tr:hover{--row-bg:#FAFAFA;background:#FAFAFA}
+  .rv-tbl tbody tr:last-child td{border-bottom:0}
+  .rv-tbl .r{text-align:right}
+  .rv-tbl .money{font-family:var(--num);font-size:14px;color:#262626}
+  .rv-tbl .rv-name{min-width:260px;white-space:normal;line-height:20px}
+  .rv-tbl .rv-note{min-width:180px;max-width:360px;white-space:normal;line-height:20px;color:var(--muted)}
+  .rv-tbl .params{cursor:default}
+  .rv-reason{color:#C06E26}
+  .rv-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:36px 0;text-align:center}
+  .rv-empty[hidden]{display:none}
+  .rv-empty img{width:44px;height:44px;opacity:.8;user-select:none;pointer-events:none}
+  .rv-empty p{margin:0;font-size:14px;line-height:22px;color:var(--muted-2)}
+
+  .rv-mask{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .18s ease}
+  .rv-mask.is-open{opacity:1;pointer-events:auto}
+  .rv-dialog{position:fixed;left:50%;top:50%;z-index:91;width:480px;max-width:calc(100vw - 32px);max-height:calc(100vh - 48px);overflow-y:auto;padding:20px 24px 16px;background:#fff;border-radius:8px;box-shadow:0 12px 32px rgba(16,43,80,.18),0 2px 6px rgba(16,43,80,.08);opacity:0;pointer-events:none;transform:translate(-50%,-48%);transition:opacity .18s ease,transform .18s ease}
+  .rv-dialog.is-open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+  .rv-dialog h3{margin:0 0 6px;font-size:16px;font-weight:600;color:var(--fg)}
+  .rv-sub{margin:0 0 10px;font-size:14px;line-height:22px;font-weight:600;color:var(--fg)}
+  .rv-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
+  .rv-form{display:flex;flex-direction:column;gap:12px}
+  .rv-row{display:flex;flex-direction:column;gap:6px}
+  .rv-row[hidden]{display:none}
+  .rv-lb{font-size:14px;font-weight:400;color:var(--muted)}
+  .rv-opts{display:flex;gap:8px}
+  .rv-opt{display:inline-flex;align-items:center;justify-content:center;flex:1;height:34px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:#fff;font-family:inherit;font-size:14px;color:var(--muted);cursor:pointer;transition:border-color .18s ease,background .18s ease,color .18s ease}
+  .rv-opt:hover{border-color:#D9D9D9}
+  .rv-opt[aria-checked="true"]{background:var(--gold-1);border-color:var(--gold-3);color:var(--gold-7);font-weight:600}
+  .rv-opt[data-res="rejected"][aria-checked="true"]{background:#FFF1F0;border-color:#FFA39E;color:#CF1322}
+  .rv-fee-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .rv-inp{display:flex;flex-direction:column;gap:4px}
+  .rv-inp span{font-size:12px;color:var(--muted-2)}
+  .rv-input,.rv-inp input{width:100%;height:34px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-sm);background:#fff;font-family:inherit;font-size:14px;color:var(--fg);transition:border-color .18s ease,box-shadow .18s ease}
+  .rv-inp input{font-family:var(--num)}
+  .rv-input:hover,.rv-inp input:hover{border-color:#D9D9D9}
+  .rv-input:focus,.rv-inp input:focus{outline:0;border-color:var(--gold-3);box-shadow:0 0 0 3px rgba(214,142,16,.14)}
+  .rv-textarea{height:auto;min-height:76px;padding:8px 10px;line-height:22px;resize:vertical}
+  .rv-err{margin:10px 0 0;font-size:13px;line-height:20px;color:#A81B1D}
+  .rv-err[hidden]{display:none}
+  @media (max-width:640px){
+    .rv-head{gap:10px}
+    .rv-fee-inputs{grid-template-columns:1fr}
+  }
+
+  /* ---------- 合同预审弹窗（上传成功后先预审、确认后提交） ---------- */
+  .pc-mask{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .18s ease}
+  .pc-mask.is-open{opacity:1;pointer-events:auto}
+  .pc-dialog{position:fixed;left:50%;top:50%;z-index:91;width:560px;max-width:calc(100vw - 32px);max-height:calc(100vh - 48px);overflow-y:auto;padding:20px 24px 16px;background:#fff;border-radius:8px;box-shadow:0 12px 32px rgba(16,43,80,.18),0 2px 6px rgba(16,43,80,.08);opacity:0;pointer-events:none;transform:translate(-50%,-48%);transition:opacity .18s ease,transform .18s ease}
+  .pc-dialog.is-open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+  .pc-dialog h3{margin:0 0 6px;font-size:16px;font-weight:600;color:var(--fg)}
+  .pc-sub{margin:0 0 12px;font-size:13px;line-height:20px;color:var(--muted)}
+  .pc-list{display:flex;flex-direction:column;gap:12px}
+  .pc-card{padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:#fff}
+  .pc-card-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-width:0}
+  .pc-file{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted-2)}
+  .pc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pc-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .pc-field.pc-wide{grid-column:1 / -1}
+  .pc-field span{font-size:12px;color:var(--muted-2)}
+  .pc-field input,.pc-field select{width:100%;height:34px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-sm);background:#fff;font-family:inherit;font-size:14px;color:var(--fg);transition:border-color .18s ease,box-shadow .18s ease}
+  .pc-field input{font-family:var(--num)}
+  .pc-field input:hover,.pc-field select:hover{border-color:#D9D9D9}
+  .pc-field input:focus,.pc-field select:focus{outline:0;border-color:var(--gold-3);box-shadow:0 0 0 3px rgba(214,142,16,.14)}
+  .pc-field input:disabled{background:#FAFAFA;color:var(--muted-2);cursor:not-allowed}
+  .pc-params{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
+  .pc-params-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:var(--fg)}
+  .pc-params-head .params{cursor:default}
+  .pc-params-note{margin:6px 0 0;font-size:12px;line-height:20px;color:var(--muted-2)}
+  .pc-err{margin:10px 0 0;font-size:13px;line-height:20px;color:#A81B1D}
+  .pc-err[hidden]{display:none}
+  @media (max-width:640px){
+    .pc-grid{grid-template-columns:1fr}
+  }
+
   /* ---------- responsive ---------- */
   @media (max-width:1280px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr))} }
   @media (max-width:1024px){
@@ -904,8 +1099,8 @@
   }
   @media (max-width:640px){
     .kpis{grid-template-columns:1fr}
-    .date-input{flex:1}
     .brand{flex-wrap:wrap;gap:2px}
+    .panel-toolbar{align-items:flex-start}
   }
   @media (prefers-reduced-motion:reduce){
     *{transition:none!important;animation:none!important}
@@ -921,11 +1116,23 @@
   <!-- ================= top bar ================= -->
   <header class="topbar">
     <div class="brand">
-      <h1>年金费用预估看板</h1>
-      <span class="meta-date" id="metaDate">数据统计日期 2026-11-10</span>
+      <h1>业绩报酬计算</h1>
+      <button class="meta-date" id="metaDateBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="datePop" title="数据统计日：点击切换日期，按所选日期测算费率与收益">
+        <span id="metaDate">统计日 2026-11-10</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="top-actions">
+      <button class="btn review-entry" id="reviewEntry" type="button" aria-pressed="false" aria-label="人工审核队列">人工审核</button>
+      <input id="uploadInput" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.json" multiple hidden>
+      <button class="btn btn-primary" id="uploadBtn" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+        上传合同
+      </button>
     </div>
   </header>
 
+  <div id="boardView">
   <!-- ================= KPI ================= -->
   <section class="kpis" aria-label="总体指标">
     <!-- 合同总数 -->
@@ -971,9 +1178,9 @@
     </article>
 
     <!-- 达标边缘 -->
-    <article class="kpi" data-tone="cyan" data-st="edge" role="button" tabindex="0" aria-pressed="false" aria-label="筛选达标边缘合同">
+    <article class="kpi" data-tone="blue" data-st="edge" role="button" tabindex="0" aria-pressed="false" aria-label="筛选达标边缘合同">
       <div class="kpi-ico" aria-hidden="true">
-        <img src="img/kpi/gauge.png" alt="" width="44" height="44" loading="eager" decoding="async">
+        <img src="img/kpi/gauge-blue.png" alt="" width="44" height="44" loading="eager" decoding="async">
       </div>
       <div class="kpi-body">
         <div class="kpi-label">达标边缘</div>
@@ -1036,38 +1243,25 @@
 
   <!-- ================= table panel ================= -->
   <section class="panel" aria-label="合同费用预估">
-    <!-- 页面级筛选行：合同名称搜索 / 评估基准日 / 达标状态多选（名称统一外置在控件左侧） -->
-    <div class="filters" role="search" aria-label="合同筛选">
-      <div class="fl-field">
-        <label class="fl-lb" for="flName">合同名称</label>
-        <div class="search fl-search">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
-          <input id="flName" type="search" placeholder="请输入合同名称" aria-label="合同名称" autocomplete="off" />
-          <button class="q-clear" id="flNameClear" type="button" aria-label="清空合同名称" hidden><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-        </div>
-      </div>
-
-      <div class="fl-field">
-        <label class="fl-lb" for="flAsOf" title="费率与收益按该日测算；起息日晚于该日的合同视为未生效">评估基准日</label>
-        <div class="date-input fl-date" title="费率与收益按该日测算；起息日晚于该日的合同视为未生效，待生效后再计提">
-          <input id="flAsOf" type="date" aria-label="评估基准日：费率与收益按该日测算" />
-        </div>
-      </div>
-
-      <div class="fl-field">
-        <span class="fl-lb" id="flStatusLb">达标状态</span>
-        <button class="fl-select" id="flStatus" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="达标状态筛选，当前全部">
-          <span class="val" id="flStatusVal" data-empty="1">全部</span>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    <!-- 工具条：计算路径 tab（左）与筛选行（右）同排 -->
+    <div class="panel-toolbar">
+      <div class="tabs-bar">
+        <div class="tabs" role="tablist" aria-label="计算路径" id="tabs"></div>
+        <button class="tab-more" id="tabMore" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="更多计算路径" hidden>
+          <span id="tabMoreLabel">…</span>
         </button>
       </div>
-    </div>
 
-    <div class="tabs-bar">
-      <div class="tabs" role="tablist" aria-label="计算路径" id="tabs"></div>
-      <button class="tab-more" id="tabMore" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="更多计算路径" hidden>
-        <span id="tabMoreLabel">…</span>
-      </button>
+      <!-- 页面级筛选行：合同名称搜索（与表头搜索浮层同源） -->
+      <div class="filters" role="search" aria-label="合同筛选">
+        <div class="fl-field">
+          <div class="search fl-search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+            <input id="flName" type="search" placeholder="请输入合同名称" aria-label="合同名称" autocomplete="off" />
+            <button class="q-clear" id="flNameClear" type="button" aria-label="清空合同名称" hidden><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- 公式条：随选中的计算路径切换，「全部」不展示 -->
@@ -1089,23 +1283,25 @@
         <thead>
           <tr>
             <th scope="col"><div class="th-op"><span>合同名</span><button class="th-btn" id="qBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="搜索合同名" title="搜索合同名"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button></div></th>
-            <th scope="col"><div class="th-op"><span>预估期间</span><button class="th-btn fbtn" type="button" data-fcol="period" aria-haspopup="dialog" aria-expanded="false" aria-label="预估期间筛选，当前全部" title="预估期间：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
+            <th scope="col" data-sort="base" aria-sort="none"><button class="th-sort" type="button">预估基本管理费（元）<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button></th>
+            <th scope="col" data-sort="perf" aria-sort="none"><button class="th-sort" type="button">预估业绩报酬（元）<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button></th>
+            <th scope="col" data-sort="total" aria-sort="none"><button class="th-sort" type="button">合计（元）<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button></th>
+            <th scope="col"><div class="th-op"><span>封顶核对</span><button class="th-btn fbtn" type="button" data-fcol="cap" aria-haspopup="dialog" aria-expanded="false" aria-label="封顶核对筛选，当前全部" title="封顶核对：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
             <th scope="col" data-sort="prem" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">期初净值<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn fbtn" type="button" data-fcol="prem" aria-haspopup="dialog" aria-expanded="false" aria-label="期初净值筛选，当前全部" title="期初净值：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
             <th scope="col" data-sort="gain" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">期末净值<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn fbtn" type="button" data-fcol="gain" aria-haspopup="dialog" aria-expanded="false" aria-label="期末净值筛选，当前全部" title="期末净值：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
             <th scope="col" data-sort="ref" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">基准利率/行情<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn fbtn" type="button" data-fcol="ref" aria-haspopup="dialog" aria-expanded="false" aria-label="基准利率/行情筛选，当前全部" title="基准利率/行情：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
             <th scope="col" data-sort="params" aria-sort="none"><button class="th-sort" type="button">参数状态<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button></th>
-            <th scope="col" data-sort="base" aria-sort="none"><button class="th-sort" type="button">预估基本管理费（元）<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button></th>
-            <th scope="col" data-sort="perf" aria-sort="none"><button class="th-sort" type="button">预估业绩报酬（元）<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button></th>
-            <th scope="col" data-sort="total" aria-sort="none"><button class="th-sort" type="button">合计（元）<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button></th>
+            <th scope="col"><div class="th-op"><span>预估期间</span><button class="th-btn fbtn" type="button" data-fcol="period" aria-haspopup="dialog" aria-expanded="false" aria-label="预估期间筛选，当前全部" title="预估期间：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
             <th scope="col"><div class="th-op"><span>计算路径</span><button class="th-btn" id="pathBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="计算路径筛选，当前全部" title="计算路径：全部"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
-            <th scope="col" data-sort="rate" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">已实现利率<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn th-tip" type="button" aria-expanded="false" aria-label="已实现利率口径说明" title="已实现利率口径说明" data-title="已实现利率" data-tip="期末／期初推算，口径随合同判档"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.35 6.25a1.75 1.75 0 1 1 2.42 1.62c-.42.19-.62.48-.62.92v.26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8.05" cy="11.5" r="1" fill="currentColor"/></svg></button></div></th>
-            <th scope="col" data-sort="dist" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">达标距离<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn th-tip" type="button" aria-expanded="false" aria-label="达标距离口径说明" title="达标距离口径说明" data-title="达标距离" data-tip="目标名称 · 目标利率 · 缺口pp，悬浮含缺口金额"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.35 6.25a1.75 1.75 0 1 1 2.42 1.62c-.42.19-.62.48-.62.92v.26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8.05" cy="11.5" r="1" fill="currentColor"/></svg></button></div></th>
+            <th scope="col" data-sort="rate" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">已实现利率<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn th-tip" type="button" aria-expanded="false" aria-label="已实现利率口径说明" data-title="已实现利率" data-tip="期末／期初推算，口径随合同判档"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.35 6.25a1.75 1.75 0 1 1 2.42 1.62c-.42.19-.62.48-.62.92v.26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8.05" cy="11.5" r="1" fill="currentColor"/></svg></button></div></th>
+            <th scope="col" data-sort="dist" aria-sort="none"><div class="th-op"><button class="th-sort" type="button">达标距离<svg class="sort-ico" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true"><path class="up" d="M5 1.4 8.2 5.2H1.8z"/><path class="down" d="M5 10.6 1.8 6.8h6.4z"/></svg></button><button class="th-btn th-tip" type="button" aria-expanded="false" aria-label="达标距离口径说明" data-title="达标距离" data-tip="目标名称 · 目标利率 · 缺口pp，悬浮含缺口金额"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.35 6.25a1.75 1.75 0 1 1 2.42 1.62c-.42.19-.62.48-.62.92v.26" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8.05" cy="11.5" r="1" fill="currentColor"/></svg></button></div></th>
             <th scope="col"><div class="th-op"><span>达标状态</span><button class="th-btn" id="statusBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="达标状态筛选，当前全部状态" title="达标状态：全部状态"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg></button></div></th>
+            <th scope="col">操作</th>
           </tr>
         </thead>
         <tbody id="tbody">
           <tr>
-            <td><a class="link" href="#">中国人寿保险（集团）公司企业年金计划<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
+            <td><a class="link" href="#" title="中国人寿保险（集团）公司企业年金计划"><span class="link-txt">中国人寿保险（集团）公司企业年金计划</span><svg class="chev-link" width="12" height="12" viewBox="64 64 896 896" fill="currentColor" aria-hidden="true"><path d="M765.7 486.8L314.9 134.7A7.97 7.97 0 0 0 302 141v77.3c0 4.9 2.23 9.54 6.01 12.6l360 281.1-360 281.1A15.9 15.9 0 0 0 302 806v77.3c0 4.9 5.45 7.72 9.35 4.8l450.8-352.1a32 32 0 0 0 0-51.4z"/></svg></a></td>
             <td><span class="range">2026/09/12<i>～</i>2027/09/10</span></td>
             <td><span class="money">100,000,000</span></td>
             <td><span class="money">107,855,342</span></td>
@@ -1119,11 +1315,11 @@
               </span>
             </td>
             <td><span class="money">252,498</span></td>
-            <td><span class="chip" data-s="pending"><span class="pt" aria-hidden="true"></span>未达标</span></td>
+            <td><span class="chip" data-s="pending">未达标</span></td>
           </tr>
 
           <tr>
-            <td><a class="link" href="#">广东省环保集团有限公司企业年金计划<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
+            <td><a class="link" href="#" title="广东省环保集团有限公司企业年金计划"><span class="link-txt">广东省环保集团有限公司企业年金计划</span><svg class="chev-link" width="12" height="12" viewBox="64 64 896 896" fill="currentColor" aria-hidden="true"><path d="M765.7 486.8L314.9 134.7A7.97 7.97 0 0 0 302 141v77.3c0 4.9 2.23 9.54 6.01 12.6l360 281.1-360 281.1A15.9 15.9 0 0 0 302 806v77.3c0 4.9 5.45 7.72 9.35 4.8l450.8-352.1a32 32 0 0 0 0-51.4z"/></svg></a></td>
             <td><span class="range">2026/09/12<i>～</i>2027/09/10</span></td>
             <td><span class="money">100,000,000</span></td>
             <td><span class="money">102,843,836</span></td>
@@ -1137,11 +1333,11 @@
               </span>
             </td>
             <td><span class="money">197,268</span></td>
-            <td><span class="chip" data-s="edge"><span class="pt" aria-hidden="true"></span>达标边缘</span></td>
+            <td><span class="chip" data-s="edge">达标边缘</span></td>
           </tr>
 
           <tr>
-            <td><a class="link" href="#">广西能源集团有限公司企业年金计划<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
+            <td><a class="link" href="#" title="广西能源集团有限公司企业年金计划"><span class="link-txt">广西能源集团有限公司企业年金计划</span><svg class="chev-link" width="12" height="12" viewBox="64 64 896 896" fill="currentColor" aria-hidden="true"><path d="M765.7 486.8L314.9 134.7A7.97 7.97 0 0 0 302 141v77.3c0 4.9 2.23 9.54 6.01 12.6l360 281.1-360 281.1A15.9 15.9 0 0 0 302 806v77.3c0 4.9 5.45 7.72 9.35 4.8l450.8-352.1a32 32 0 0 0 0-51.4z"/></svg></a></td>
             <td><span class="range">2026/09/12<i>～</i>2027/09/10</span></td>
             <td><span class="money">100,000,000</span></td>
             <td><span class="money muted">待人工审核</span></td>
@@ -1155,11 +1351,11 @@
               </span>
             </td>
             <td><span class="money muted">—</span></td>
-            <td><span class="chip" data-s="done"><span class="pt" aria-hidden="true"></span>已达标</span></td>
+            <td><span class="chip" data-s="done">已达标</span></td>
           </tr>
 
           <tr>
-            <td><a class="link" href="#">广州地铁集团有限公司企业年金计划<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
+            <td><a class="link" href="#" title="广州地铁集团有限公司企业年金计划"><span class="link-txt">广州地铁集团有限公司企业年金计划</span><svg class="chev-link" width="12" height="12" viewBox="64 64 896 896" fill="currentColor" aria-hidden="true"><path d="M765.7 486.8L314.9 134.7A7.97 7.97 0 0 0 302 141v77.3c0 4.9 2.23 9.54 6.01 12.6l360 281.1-360 281.1A15.9 15.9 0 0 0 302 806v77.3c0 4.9 5.45 7.72 9.35 4.8l450.8-352.1a32 32 0 0 0 0-51.4z"/></svg></a></td>
             <td><span class="range">2026/09/12<i>～</i>2027/09/10</span></td>
             <td><span class="money">100,000,000</span></td>
             <td><span class="money">102,867,178</span></td>
@@ -1173,11 +1369,11 @@
               </span>
             </td>
             <td><span class="money">199,892</span></td>
-            <td><span class="chip" data-s="offset"><span class="pt" aria-hidden="true"></span>可冲抵</span></td>
+            <td><span class="chip" data-s="offset">可冲抵</span></td>
           </tr>
 
           <tr>
-            <td><a class="link" href="#">珠海格力集团有限公司企业年金计划<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
+            <td><a class="link" href="#" title="珠海格力集团有限公司企业年金计划"><span class="link-txt">珠海格力集团有限公司企业年金计划</span><svg class="chev-link" width="12" height="12" viewBox="64 64 896 896" fill="currentColor" aria-hidden="true"><path d="M765.7 486.8L314.9 134.7A7.97 7.97 0 0 0 302 141v77.3c0 4.9 2.23 9.54 6.01 12.6l360 281.1-360 281.1A15.9 15.9 0 0 0 302 806v77.3c0 4.9 5.45 7.72 9.35 4.8l450.8-352.1a32 32 0 0 0 0-51.4z"/></svg></a></td>
             <td><span class="range">2026/09/12<i>～</i>2027/09/10</span></td>
             <td><span class="money">100,000,000</span></td>
             <td><span class="money">104,193,863</span></td>
@@ -1191,7 +1387,7 @@
               </span>
             </td>
             <td><span class="money">233,426</span></td>
-            <td><span class="chip" data-s="none"><span class="pt" aria-hidden="true"></span>—</span></td>
+            <td><span class="chip" data-s="none">—</span></td>
           </tr>
         </tbody>
       </table>
@@ -1205,25 +1401,77 @@
 
   <!-- 合计与分页：独立于表格面板，不被面板包覆 -->
   <div class="panel-foot">
-    <div class="pager" id="pager">
-      <button class="size" type="button">每页 10 条
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-      </button>
-      <button class="pg nav" type="button" disabled aria-label="上一页">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-      </button>
-      <button class="pg" type="button" aria-current="page">1</button>
-      <button class="pg" type="button">2</button>
-      <button class="pg" type="button">3</button>
-      <button class="pg" type="button">4</button>
-      <button class="pg" type="button">5</button>
-      <span class="gap" aria-hidden="true">…</span>
-      <button class="pg" type="button">6</button>
-      <button class="pg nav" type="button" aria-label="下一页">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-      </button>
-    </div>
+    <div class="pager" id="pager"></div>
   </div>
+  </div><!-- /boardView -->
+
+  <!-- ================= 人工审核队列 ================= -->
+  <section class="review-view" id="reviewView" hidden aria-label="人工审核">
+    <div class="rv-head">
+      <div class="rv-head-txt">
+        <h2>人工审核队列</h2>
+        <p>测算参数或金额缺失的合同进入此队列；审核通过后回填预估金额并恢复正常计提，驳回则标记「已驳回」并保留审核意见。</p>
+      </div>
+      <div class="rv-stats" aria-live="polite">
+        <span class="rv-stat"><b id="rvStatPending">0</b>待审核</span>
+        <span class="rv-stat"><b id="rvStatApproved">0</b>已通过</span>
+        <span class="rv-stat"><b id="rvStatRejected">0</b>已驳回</span>
+      </div>
+    </div>
+
+    <div class="rv-block">
+      <div class="rv-block-head">
+        <h3>待审核合同</h3>
+        <span class="rv-count" id="rvPendingCount"></span>
+      </div>
+      <div class="rv-tbl-wrap">
+        <table class="rv-tbl" id="rvPendingTbl">
+          <thead>
+            <tr>
+              <th scope="col">合同名</th>
+              <th scope="col">计算路径</th>
+              <th scope="col">起息日</th>
+              <th scope="col" class="r">期初净值</th>
+              <th scope="col" class="r">期末净值</th>
+              <th scope="col">参数就绪</th>
+              <th scope="col">待审原因</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="rvPendingBody"></tbody>
+        </table>
+        <div class="rv-empty" id="rvPendingEmpty" hidden>
+          <img src="img/kpi/check.png" alt="" width="44" height="44" decoding="async">
+          <p>待审核合同已全部处理完成</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rv-block">
+      <div class="rv-block-head">
+        <h3>审核留痕</h3>
+        <span class="rv-count" id="rvLogCount"></span>
+      </div>
+      <div class="rv-tbl-wrap">
+        <table class="rv-tbl" id="rvLogTbl">
+          <thead>
+            <tr>
+              <th scope="col">审核时间</th>
+              <th scope="col">合同名</th>
+              <th scope="col">审核结论</th>
+              <th scope="col">审核人</th>
+              <th scope="col">审核意见</th>
+              <th scope="col" class="r">回填金额（元）</th>
+            </tr>
+          </thead>
+          <tbody id="rvLogBody"></tbody>
+        </table>
+        <div class="rv-empty" id="rvLogEmpty" hidden>
+          <p>暂无审核记录，完成审核后将在此留痕</p>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <!-- ================= 表头「合同名」搜索浮层 ================= -->
@@ -1246,10 +1494,10 @@
     <div class="dw-head-main">
       <h2 class="dw-name" id="dwName">合同详情</h2>
       <div class="dw-eyebrow">
-        <span class="path" id="dwPath">合同期总额控制</span>
-        <span class="chip" id="dwChip" data-s="pending"><span class="pt" aria-hidden="true"></span>未达标</span>
+        <span class="path" id="dwPath">总额控制</span>
       </div>
     </div>
+    <button class="dw-del" id="dwDel" type="button" aria-haspopup="dialog" aria-expanded="false">删除合同</button>
     <button class="dw-close" id="dwClose" type="button" aria-label="关闭合同详情">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
@@ -1257,15 +1505,65 @@
   <div class="dw-body" id="dwBody"></div>
 </aside>
 
+<!-- ================= 人工审核弹窗 ================= -->
+<div class="rv-mask" id="rvMask"></div>
+<div class="rv-dialog" id="rvDialog" role="dialog" aria-modal="true" aria-labelledby="rvTitle" aria-hidden="true">
+  <h3 id="rvTitle">人工审核</h3>
+  <p class="rv-sub" id="rvSub"></p>
+  <div class="rv-meta" id="rvMeta"></div>
+  <div class="rv-form">
+    <div class="rv-row">
+      <span class="rv-lb" id="rvOptsLb">审核结论</span>
+      <div class="rv-opts" role="radiogroup" aria-labelledby="rvOptsLb" id="rvOpts">
+        <button class="rv-opt" type="button" role="radio" data-res="approved" aria-checked="true">通过</button>
+        <button class="rv-opt" type="button" role="radio" data-res="rejected" aria-checked="false">驳回</button>
+      </div>
+    </div>
+    <div class="rv-row" id="rvFeeRow">
+      <span class="rv-lb">回填金额（元）</span>
+      <div class="rv-fee-inputs">
+        <label class="rv-inp"><span>基本管理费</span><input id="rvBase" type="text" inputmode="decimal" autocomplete="off" placeholder="请输入金额"></label>
+        <label class="rv-inp"><span>业绩报酬</span><input id="rvPerf" type="text" inputmode="decimal" autocomplete="off" placeholder="请输入金额"></label>
+      </div>
+    </div>
+    <div class="rv-row">
+      <label class="rv-lb" for="rvBy">审核人</label>
+      <input class="rv-input" id="rvBy" type="text" autocomplete="off" placeholder="请输入审核人姓名">
+    </div>
+    <div class="rv-row">
+      <label class="rv-lb" for="rvNote">审核意见</label>
+      <textarea class="rv-input rv-textarea" id="rvNote" rows="3" placeholder="选填：补充审核依据或复核说明"></textarea>
+    </div>
+  </div>
+  <p class="rv-err" id="rvErr" hidden></p>
+  <div class="cf-foot">
+    <button class="btn" id="rvCancel" type="button">取消</button>
+    <button class="btn btn-primary" id="rvOk" type="button">通过并回填金额</button>
+  </div>
+</div>
+
+<!-- 合同预审弹窗：上传成功后展示预审识别结果，确认无误后提交入看板 -->
+<div class="pc-mask" id="pcMask"></div>
+<div class="pc-dialog" id="pcDialog" role="dialog" aria-modal="true" aria-labelledby="pcTitle" aria-hidden="true">
+  <h3 id="pcTitle">合同预审</h3>
+  <p class="pc-sub" id="pcSub"></p>
+  <div class="pc-list" id="pcList"></div>
+  <p class="pc-err" id="pcErr" hidden></p>
+  <div class="cf-foot">
+    <button class="btn" id="pcCancel" type="button">取消上传</button>
+    <button class="btn btn-primary" id="pcSubmit" type="button">确认无误，提交</button>
+  </div>
+</div>
+
 <script>
   // 计算路径口径：tab 只保留「全部 + 4 类计算路径」，公式条文案集中在 PATH_RULES
   const PATH_ORDER = ['ALL', 'tiered', 'rated', 'fixed', 'cap'];
   const PATH_NAME = {
     ALL: '全部',
-    tiered: '超基准分档收业绩',
-    rated: '收益率定档收费',
-    fixed: '只收固定管理费',
-    cap: '合同期总额控制'
+    tiered: '超额分档',
+    rated: '收益定档',
+    fixed: '只收管理费',
+    cap: '总额控制'
   };
   const PATH_RULES = {
     ALL: {
@@ -1318,6 +1616,16 @@
   ];
   // 待确认参数的取用顺序（演示口径）：缺几项就从这里取前几项
   const PARAM_PENDING = ['benchmarkRate', 'perfPayTerms', 'feeCapFormula', 'carryForwardRule'];
+  // 参数来源（与抽屉「输入参数」来源列同口径）：合同标准 / 任务参数 / 合成占位
+  const PARAM_SRC = {
+    baseFeeRate: 'contract', perfRate: 'contract', perfRateStructure: 'contract',
+    feeCalcBase: 'calc', benchmarkRate: 'contract', perfPayTerms: 'contract',
+    baseFeePayTerms: 'contract', feeCapRate: 'contract', feeCapFormula: 'contract',
+    prorationRule: 'task', perfCalcStartDate: 'task', periodOpenNAV_rule: 'contract',
+    perfCalcEndDate: 'task', feeCapBase: 'calc', navAdjustRule: 'calc',
+    carryForwardRule: 'contract'
+  };
+  const PARAM_SRC_NAME = {calc: '合成占位', task: '任务参数', contract: '合同标准'};
   const PARAM_TOTAL = PARAM_KEYS.length;
 
   // 数据里的 frac 以 9 项为基线，展示统一换算为 16 键：7/9→12/16、8/9→14/16、9/9→16/16
@@ -1325,7 +1633,7 @@
     const [ok, total] = c.frac.split('/').map(Number);
     const ready = Math.round(ok / total * PARAM_TOTAL);
     const pending = new Set(PARAM_PENDING.slice(0, PARAM_TOTAL - ready));
-    return {ready, list: PARAM_KEYS.map(([k, name]) => ({k, name, ok: !pending.has(k)}))};
+    return {ready, list: PARAM_KEYS.map(([k, name]) => ({k, name, ok: !pending.has(k), src: PARAM_SRC[k] || 'contract'}))};
   }
 
   // ---------- 演示数据（编造，仅用于看板渲染） ----------
@@ -1334,12 +1642,27 @@
   const todayISO = () => { const d = new Date(); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
   // 抽屉折算计提天数/年度的口径：原顶栏「查询日」已并入评估基准日
   const queryDay = () => asOf || todayISO();
-  const CHIP = {pending:'未达标', edge:'达标边缘', done:'已达标', offset:'可冲抵', none:'—'};
+  const CHIP = {pending:'未达标', edge:'达标边缘', done:'已达标', offset:'可冲抵', none:'—', rejected:'已驳回'};
+  // ---------- 人工审核：预估金额未回填（fee == null）的非不计提合同进入审核队列 ----------
+  // 审核结论：pending 待审核 / approved 已通过 / rejected 已驳回；无需审核的普通合同返回 null
+  function reviewState(c) {
+    if (c.kind === 'n') return null;
+    if (c.rv) return c.rv.state;
+    return c.fee == null ? 'pending' : null;
+  }
+  // 审核留痕：通过/驳回都记录，最新的在前
+  const REVIEW_LOG = [];
+  // 待审原因（由合同数据推导）：参数不齐 > 净值缺失 > 结果待复核
+  function reviewReason(c) {
+    if (c.frac && c.frac !== '9/9') return '测算参数待补齐';
+    if (c.gain == null) return '期末净值待提供';
+    return '测算结果待复核';
+  }
   const CONTRACTS = [
     {n:'中国人寿保险（集团）公司企业年金计划',prf:'PRF-TR-M',d:'2026-03-12',prem:100000000,gain:107855342,rate:'3.5%',kind:'y',frac:'7/9',st:'pending',fee:252498},
     {n:'国家电网有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-01-05',prem:260000000,gain:279100000,rate:'3.5%',kind:'y',frac:'7/9',st:'pending',fee:610000},
     {n:'中国石油天然气集团企业年金计划',prf:'PRF-TR-M',d:'2026-02-09',prem:320000000,gain:342100000,rate:'3.75%',kind:'y',frac:'7/9',st:'pending',fee:705000},
-    {n:'中国建设银行股份有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-01-20',prem:180000000,gain:191860000,rate:'3.5%',kind:'y',frac:'9/9',st:'edge',fee:392000},
+    {n:'中国建设银行股份有限公司企业年金计划',prf:'PRF-TR-M',d:'2026-01-20',prem:180000000,gain:191860000,rate:'3.5%',kind:'y',frac:'9/9',st:'edge',fee:392000,cap:'none'},
     {n:'中国移动通信集团企业年金计划',prf:'PRF-TR-M',d:'2026-03-01',prem:210000000,gain:224900000,rate:'4.0%',kind:'y',frac:'7/9',st:'pending',fee:465000},
     {n:'中国海洋石油集团企业年金计划',prf:'PRF-TR-M',d:'2026-04-02',prem:150000000,gain:159900000,rate:'3.5%',kind:'y',frac:'9/9',st:'edge',fee:330000},
     {n:'中国铁路工程集团企业年金计划',prf:'PRF-TR-M',d:'2026-02-18',prem:120000000,gain:128100000,rate:'3.75%',kind:'y',frac:'7/9',st:'pending',fee:264000},
@@ -1363,7 +1686,7 @@
     {n:'中国南方航空集团企业年金计划',prf:'PRF-S-S',d:'2026-02-06',prem:64000000,gain:68400000,rate:'0.30%',kind:'s',frac:'9/9',st:'done',fee:143000},
     {n:'中国东方航空集团企业年金计划',prf:'PRF-S-S',d:'2026-03-19',prem:58000000,gain:null,rate:'0.30%',kind:'s',frac:'9/9',st:'edge',fee:129000},
     {n:'中国兵器工业集团企业年金计划',prf:'PRF-S-S',d:'2026-04-11',prem:73000000,gain:77200000,rate:'0.35%',kind:'s',frac:'7/9',st:'pending',fee:161000},
-    {n:'中国铝业集团有限公司企业年金计划',prf:'PRF-S-S',d:'2026-05-12',prem:51000000,gain:53900000,rate:'0.30%',kind:'s',frac:'7/9',st:'pending',fee:112000},
+    {n:'中国铝业集团有限公司企业年金计划',prf:'PRF-S-S',d:'2026-05-12',prem:51000000,gain:53900000,rate:'0.30%',kind:'s',frac:'7/9',st:'pending',fee:null},
     {n:'国家能源投资集团企业年金计划',prf:'PRF-S-S',d:'2026-01-15',prem:156000000,gain:166900000,rate:'0.25%',kind:'s',frac:'9/9',st:'done',fee:349000},
     {n:'中国通用技术集团企业年金计划',prf:'PRF-S-S',d:'2026-03-27',prem:42000000,gain:44300000,rate:'0.30%',kind:'s',frac:'8/9',st:'pending',fee:92000},
     {n:'中国保利集团有限公司企业年金计划',prf:'PRF-S-S',d:'2026-02-20',prem:98000000,gain:104900000,rate:'0.25%',kind:'s',frac:'9/9',st:'done',fee:219000},
@@ -1378,10 +1701,10 @@
     {n:'中国烟草总公司企业年金计划',prf:'PRF-TM-M',d:'2026-01-09',prem:240000000,gain:258700000,rate:'0.28%',kind:'m',frac:'9/9',st:'done',fee:541000},
     {n:'中国中烟工业有限责任公司企业年金计划',prf:'PRF-TM-M',d:'2026-04-16',prem:130000000,gain:139100000,rate:'0.28%',kind:'m',frac:'7/9',st:'pending',fee:291000},
     {n:'中国出版集团企业年金计划',prf:'PRF-TM-M',d:'2026-02-27',prem:48000000,gain:51400000,rate:'0.30%',kind:'m',frac:'9/9',st:'edge',fee:107000},
-    {n:'中国医药集团企业年金计划',prf:'PRF-TM-M',d:'2026-05-15',prem:69000000,gain:73500000,rate:'0.30%',kind:'m',frac:'7/9',st:'pending',fee:154000},
+    {n:'中国医药集团企业年金计划',prf:'PRF-TM-M',d:'2026-05-15',prem:69000000,gain:73500000,rate:'0.30%',kind:'m',frac:'7/9',st:'pending',fee:null},
 
     {n:'中国南方电网调峰调频发电公司企业年金计划',prf:'PRF-AA-W',d:'2026-03-23',prem:57000000,gain:61100000,rate:'0.32%',kind:'nav',frac:'9/9',st:'done',fee:128000},
-    {n:'中国东方电气集团企业年金计划',prf:'PRF-AA-W',d:'2026-04-06',prem:44000000,gain:47600000,rate:'0.32%',kind:'nav',frac:'9/9',st:'offset',fee:100000},
+    {n:'中国东方电气集团企业年金计划',prf:'PRF-AA-W',d:'2026-04-06',prem:44000000,gain:47600000,rate:'0.32%',kind:'nav',frac:'9/9',st:'offset',fee:100000,cap:'none'},
     {n:'中国第一汽车集团企业年金计划',prf:'PRF-AA-W',d:'2026-02-13',prem:115000000,gain:124500000,rate:'0.30%',kind:'nav',frac:'9/9',st:'offset',fee:261000},
 
     {n:'中国核工业集团企业年金计划',prf:'PRF-N',d:'2026-01-19',prem:87000000,gain:92900000,rate:'—',kind:'n',frac:'9/9',st:'done',fee:0},
@@ -1397,7 +1720,7 @@
     {n:'中国铁建股份有限公司企业年金计划',prf:'PRF-G',d:'2026-05-04',prem:148000000,gain:158600000,rate:'3.75%',kind:'y',frac:'9/9',st:'done',fee:330000},
 
     {n:'中国电子投资控股有限公司企业年金计划',prf:'PRF-TR-Q',d:'2026-01-14',prem:124000000,gain:133800000,rate:'3.5%',kind:'y',frac:'9/9',st:'done',fee:276000},
-    {n:'中国铁塔股份有限公司企业年金计划',prf:'PRF-TR-Q',d:'2026-03-18',prem:96000000,gain:102600000,rate:'3.75%',kind:'y',frac:'7/9',st:'pending',fee:211000},
+    {n:'中国铁塔股份有限公司企业年金计划',prf:'PRF-TR-Q',d:'2026-03-18',prem:96000000,gain:102600000,rate:'3.75%',kind:'y',frac:'7/9',st:'pending',fee:null},
     {n:'中国盐业集团有限公司企业年金计划',prf:'PRF-TR-Q',d:'2026-05-09',prem:78000000,gain:83100000,rate:'3.5%',kind:'y',frac:'9/9',st:'edge',fee:172000},
 
     {n:'中国物流集团有限公司企业年金计划',prf:'PRF-S-M',d:'2026-02-10',prem:66000000,gain:70300000,rate:'0.28%',kind:'s',frac:'9/9',st:'done',fee:146000},
@@ -1436,23 +1759,34 @@
   const asOfOn = c => !asOf || !c.d || c.d <= asOf;
   const effNote = c => c.periodNote || (asOfOn(c) ? '' : `合同未生效，生效于 ${c.d.replace(/-/g, '/')}`);
 
-  // 达标状态：不计提（PRF-N）/ 待审核 / 基准日未生效的合同统一归 none，表格里显示「—」
-  const statusOf = c => (!asOfOn(c) || c.kind === 'n' || c.fee == null) ? 'none' : c.st;
+  // 达标状态：不计提（PRF-N）/ 待审核 / 基准日未生效的合同归 none，表格里显示「—」；已驳回显式标记
+  const statusOf = c => {
+    if (!asOfOn(c) || c.kind === 'n') return 'none';
+    const rv = reviewState(c);
+    if (rv === 'rejected') return 'rejected';
+    if (rv === 'pending' || c.fee == null) return 'none';
+    return c.st;
+  };
   const matchStatus = c => !curStSel.size || curStSel.has(statusOf(c));
   const matchQuery = c => !query || c.n.toLowerCase().includes(query);
 
   // 字段筛选（预估期间 / 期初净值 / 期末净值 / 基准利率/行情）：三项口径，空集 = 不筛
   const FSTATUS_ORDER = ['ok', 'pending', 'na'];
   const FSTATUS_NAME = {ok:'正常', pending:'待提供', na:'此合同不需要'};
-  const FCOL_NAME = {period:'预估期间', prem:'期初净值', gain:'期末净值', ref:'基准利率/行情'};
+  const FCOL_NAME = {period:'预估期间', prem:'期初净值', gain:'期末净值', ref:'基准利率/行情', cap:'封顶核对'};
   const navNotNeeded = c => c.kind === 's' || c.kind === 'n';
   const FIELD_STATUS = {
     period: c => !effNote(c) ? 'ok' : (/未生效/.test(effNote(c)) ? 'pending' : 'na'),
     prem:   c => c.prem != null ? 'ok' : (navNotNeeded(c) ? 'na' : 'pending'),
     gain:   c => c.gain != null ? 'ok' : (navNotNeeded(c) ? 'na' : 'pending'),
-    ref:    c => (c.kind === 'n' || c.rate === '—') ? 'na' : (c.rate == null ? 'pending' : 'ok')
+    ref:    c => (c.kind === 'n' || c.rate === '—') ? 'na' : (c.rate == null ? 'pending' : 'ok'),
+    cap:    c => capState(c) || 'na'
   };
-  const fieldSel = {period:new Set(), prem:new Set(), gain:new Set(), ref:new Set()};
+  const fieldSel = {period:new Set(), prem:new Set(), gain:new Set(), ref:new Set(), cap:new Set()};
+  // 筛选弹层选项：普通字段用三项口径，封顶核对用类型口径（超额/已封顶/未超额/—）
+  const fieldOps = key => key === 'cap'
+    ? {order: CAP_ORDER, name: CAP_LABEL}
+    : {order: FSTATUS_ORDER, name: FSTATUS_NAME};
   const matchField = (key, c) => !fieldSel[key].size || fieldSel[key].has(FIELD_STATUS[key](c));
   const matchFields = c => Object.keys(fieldSel).every(k => matchField(k, c));
 
@@ -1485,11 +1819,20 @@
     return 'rated';                                                  // 单一费率 / 月度阈值 / 日均净值定档
   }
 
-  // 基本管理费 / 业绩报酬 / 合计（待审核、不计提合同不展示）
+  // 基本管理费 / 业绩报酬 / 合计（待审核、不计提合同不展示；审核通过回填的业绩报酬优先于比例折算）
   function feeCells(c) {
     if (!asOfOn(c) || c.fee == null || c.kind === 'n') return null;
-    const perf = Math.round(c.fee * (PERF_RATIO[c.st] || 0.7) / 100) * 100;
+    const perf = c.perfFee != null ? c.perfFee : Math.round(c.fee * (PERF_RATIO[c.st] || 0.7) / 100) * 100;
     return {base: c.fee, perf, total: c.fee + perf};
+  }
+
+  // 封顶核对：已封顶（合同期总额控制）/ 未超额 / 无封顶（合同未约定封顶）；无预估金额返回 null（展示 —）
+  const CAP_LABEL = {cap:'已封顶', ok:'未超额', none:'无封顶', na:'—'};
+  const CAP_ORDER = ['cap', 'ok', 'none', 'na'];
+  function capState(c) {
+    if (!feeCells(c)) return null;
+    if (c.cap === 'none') return 'none';
+    return pathOf(c) === 'cap' ? 'cap' : 'ok';
   }
 
   // 已实现利率 / 达标距离：费率类按 3% 比较基准演示，分档按基准 1.5 倍
@@ -1529,6 +1872,8 @@
   }
 
   function rowHTML(c) {
+    const idx = CONTRACTS.indexOf(c);
+    const needReview = reviewState(c) === 'pending';
     const r = refCell(c);
     const ps = paramState(c);
     const full = ps.ready === PARAM_TOTAL;
@@ -1544,41 +1889,62 @@
     const baseCell = fe ? `<span class="fee-cell"><span class="money">${fmt(fe.base)}</span>${tagBtn('base', fe.base)}</span>` : DASH;
     const perfCell = fe ? `<span class="fee-cell"><span class="money">${fmt(fe.perf)}</span>${tagBtn('perf', fe.perf)}</span>` : DASH;
     const totalCell = fe ? `<span class="money-strong">${fmt(fe.total)}</span>` : DASH;
+    const cs = capState(c);
+    const capCell = cs ? `<span class="cap-st" data-s="${cs}"><i></i>${CAP_LABEL[cs]}</span>` : DASH;
     const paramsCell = `<button class="params" type="button" data-s="${full ? 'done' : 'pending'}" aria-expanded="false" aria-haspopup="dialog" data-idx="${CONTRACTS.indexOf(c)}"><span class="frac">${ps.ready}/${PARAM_TOTAL}</span><svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="sr-only">${full ? '参数齐全' : (PARAM_TOTAL - ps.ready) + ' 项待确认'}</span></button>`;
     const realizedCell = rc ? `<span class="rate-realized">${rc.v}<em class="ann">（年化）</em></span>` : DASH;
     const distCell = rc ? `<span class="dist">${rc.d}</span>` : DASH;
     return `<tr>
-            <td><a class="link" href="#" data-idx="${CONTRACTS.indexOf(c)}">${c.n}<svg class="chev-link" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></td>
-            <td>${effNote(c) ? `<span class="na-text">${effNote(c)}</span>` : `<span class="range">${c.termStart || '2026/09/12'}<i>～</i>${c.termEnd || '2027/09/10'}</span>`}</td>
+            <td><a class="link" href="#" data-idx="${CONTRACTS.indexOf(c)}" title="${c.n}"><span class="link-txt">${c.n}</span><svg class="chev-link" width="12" height="12" viewBox="64 64 896 896" fill="currentColor" aria-hidden="true"><path d="M765.7 486.8L314.9 134.7A7.97 7.97 0 0 0 302 141v77.3c0 4.9 2.23 9.54 6.01 12.6l360 281.1-360 281.1A15.9 15.9 0 0 0 302 806v77.3c0 4.9 5.45 7.72 9.35 4.8l450.8-352.1a32 32 0 0 0 0-51.4z"/></svg></a></td>
+            <td>${baseCell}</td>
+            <td>${perfCell}</td>
+            <td>${totalCell}</td>
+            <td>${capCell}</td>
             <td>${navCell(c.prem)}</td>
             <td>${navCell(c.gain)}</td>
             <td class="ref"><span class="txt" title="${r.t}">${r.h}</span></td>
             <td>${paramsCell}</td>
-            <td>${baseCell}</td>
-            <td>${perfCell}</td>
-            <td>${totalCell}</td>
+            <td>${effNote(c) ? `<span class="na-text">${effNote(c)}</span>` : `<span class="range">${c.termStart || '2026/09/12'}<i>～</i>${c.termEnd || '2027/09/10'}</span>`}</td>
             <!-- 计算路径：展示中文计算路径名，与顶部 tab 分类保持一致 -->
             <td><span class="path">${PATH_NAME[pathOf(c)]}</span></td>
             <td>${realizedCell}</td>
             <td>${distCell}</td>
-            <td><span class="chip" data-s="${st}"><span class="pt" aria-hidden="true"></span>${CHIP[st]}</span></td>
+            <td><span class="chip" data-s="${st}">${CHIP[st]}</span></td>
+            <td><span class="row-ops">${needReview ? `<button class="row-audit" type="button" data-idx="${idx}" aria-label="审核合同 ${c.n}">审核</button>` : ''}<button class="row-del" type="button" data-idx="${idx}" aria-haspopup="dialog" aria-expanded="false" aria-label="删除合同 ${c.n}">删除</button></span></td>
           </tr>`;
   }
 
-  function renderPager(pages) {
-    let html = `<button class="size" type="button">每页 ${PAGE_SIZE} 条
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <button class="pg nav" type="button" data-nav="prev" aria-label="上一页"${curPage === 1 ? ' disabled' : ''}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-        </button>`;
-    for (let i = 1; i <= pages; i++) {
-      html += `<button class="pg" type="button" data-page="${i}"${i === curPage ? ' aria-current="page"' : ''}>${i}</button>`;
+  // 页码序列：≤7 页全显；>7 页显示「首页 … 邻页 … 末页」（与欧拉组合分页器一致）
+  function pageSeq(pages, cur) {
+    if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+    let start = Math.max(2, cur - 1), end = Math.min(pages - 1, cur + 1);
+    if (cur <= 3) end = 5;
+    else if (cur >= pages - 2) start = pages - 4;
+    const out = [1];
+    if (start > 2) out.push('...');
+    for (let i = start; i <= end; i++) out.push(i);
+    if (end < pages - 1) out.push('...');
+    out.push(pages);
+    return out;
+  }
+
+  const pgChev = d => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+  function renderPager(total, pages) {
+    let nums = '';
+    for (const it of pageSeq(pages, curPage)) {
+      nums += it === '...'
+        ? '<span class="pg-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+        : `<button class="pg" type="button" data-page="${it}"${it === curPage ? ' aria-current="page"' : ''}>${it}</button>`;
     }
-    html += `<button class="pg nav" type="button" data-nav="next" aria-label="下一页"${curPage === pages ? ' disabled' : ''}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-        </button>`;
-    pager.innerHTML = html;
+    pager.innerHTML = `<span class="pg-total">共 ${total} 项</span>
+        <div class="pg-pages">
+          <button class="pg nav" type="button" data-nav="prev" aria-label="上一页"${curPage === 1 ? ' disabled' : ''}>${pgChev('M15 6l-6 6 6 6')}</button>
+          ${nums}
+          <button class="pg nav" type="button" data-nav="next" aria-label="下一页"${curPage === pages ? ' disabled' : ''}>${pgChev('M9 6l6 6-6 6')}</button>
+        </div>
+        <button class="pg-size" type="button" aria-label="每页条数，当前每页 ${PAGE_SIZE} 条">${PAGE_SIZE}条/页${pgChev('M6 9l6 6 6-6')}</button>
+        <label class="pg-jump">跳至<input class="pg-input" type="text" inputmode="numeric" pattern="[0-9]*" aria-label="跳至页码" autocomplete="off" />页</label>`;
   }
 
   function renderTable() {
@@ -1596,18 +1962,28 @@
       emptyBlock.querySelector('p').textContent = query ? '未找到匹配的合同，试试其他关键词' : '当前筛选条件下暂无合同';
     }
     tbody.innerHTML = isEmpty ? '' : rows.slice(start, start + PAGE_SIZE).map(rowHTML).join('');
-    renderPager(pages);
+    renderPager(rows.length, pages);
     if (capEl) capEl.textContent = `合同费用预估明细，共 ${rows.length} 条`;
     syncStickyShadow();
   }
 
   pager.addEventListener('click', e => {
     const btn = e.target.closest('button');
-    if (!btn || btn.classList.contains('size')) return;
+    if (!btn || !btn.classList.contains('pg')) return;
     const pages = Math.max(1, Math.ceil(filtered().length / PAGE_SIZE));
     if (btn.dataset.page) curPage = Number(btn.dataset.page);
     else if (btn.dataset.nav === 'prev') curPage = Math.max(1, curPage - 1);
     else if (btn.dataset.nav === 'next') curPage = Math.min(pages, curPage + 1);
+    renderTable();
+  });
+
+  // 跳至：回车跳转指定页码，越界自动收拢到 1~pages
+  pager.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !e.target.classList.contains('pg-input')) return;
+    const v = parseInt(e.target.value, 10);
+    if (!Number.isFinite(v)) return;
+    const pages = Math.max(1, Math.ceil(filtered().length / PAGE_SIZE));
+    curPage = Math.min(pages, Math.max(1, v));
     renderTable();
   });
 
@@ -1638,17 +2014,15 @@
   const searchPop = document.getElementById('searchPop');
   const qInput = document.getElementById('qInput');
   const qClear = document.getElementById('qClear');
-  // 页面级筛选行（合同名称 / 评估基准日 / 达标状态）
+  // 页面级筛选行（合同名称 / 达标状态）
   const flName = document.getElementById('flName');
   const flNameClear = document.getElementById('flNameClear');
-  const flAsOf = document.getElementById('flAsOf');
-  document.getElementById('metaDate').textContent = `数据统计日期 ${DATA_DAY}`;
-  flAsOf.max = DATA_DAY;
+  // 顶栏统计日：可点击切换日期
+  const metaDateBtn = document.getElementById('metaDateBtn');
+  const metaDateEl = document.getElementById('metaDate');
   // 默认「数据统计日期」：数据只到这天，往前改可回看当时状态
-  flAsOf.value = todayISO() > DATA_DAY ? DATA_DAY : todayISO();
-  asOf = flAsOf.value;
-  const flStatusBtn = document.getElementById('flStatus');
-  const flStatusVal = document.getElementById('flStatusVal');
+  asOf = todayISO() > DATA_DAY ? DATA_DAY : todayISO();
+  metaDateEl.textContent = `统计日 ${asOf}`;
 
   // 表头浮层统一定位：贴触发器下方，空间不足向上翻，左右不出视口
   function placePop(pop, anchor, align) {
@@ -1708,8 +2082,8 @@
 
   // ---------- 表头「达标状态」筛选（欧拉下拉面板） ----------
   const statusBtn = document.getElementById('statusBtn');
-  const STATUS_ORDER = ['all', 'pending', 'edge', 'done', 'offset', 'none'];
-  const STATUS_NAME = {all:'全部状态', pending:'未达标', edge:'达标边缘', done:'已达标', offset:'可冲抵', none:'不计提'};
+  const STATUS_ORDER = ['all', 'pending', 'edge', 'done', 'offset', 'rejected', 'none'];
+  const STATUS_NAME = {all:'全部状态', pending:'未达标', edge:'达标边缘', done:'已达标', offset:'可冲抵', rejected:'已驳回', none:'不计提'};
   const statusPop = document.createElement('div');
   statusPop.className = 'tf-pop is-status';
   statusPop.id = 'statusPop';
@@ -1770,8 +2144,7 @@
     }
   });
 
-  // ---------- 页面级筛选行：合同名称 / 评估基准日 / 达标状态多选 ----------
-  // 合同名称：与表头搜索浮层同源（共用 query），输入即筛
+  // ---------- 页面级筛选行：合同名称（与表头搜索浮层同源） ----------
   flName.addEventListener('input', () => {
     qInput.value = flName.value;
     flNameClear.hidden = !flName.value;
@@ -1785,73 +2158,100 @@
     flName.focus();
   });
 
-  // 评估基准日：单日；费率与收益按该日测算，起息日晚于该日的合同视为未生效
+  // 统计日（评估基准日）：单日；费率与收益按该日测算，起息日晚于该日的合同视为未生效
   function applyAsOf() {
-    if (flAsOf.value > DATA_DAY) flAsOf.value = DATA_DAY;   // 不允许越过数据统计日，避免凭空算收益
-    asOf = flAsOf.value;
+    if (asOf > DATA_DAY) asOf = DATA_DAY;   // 不允许越过数据统计日，避免凭空算收益
+    metaDateEl.textContent = `统计日 ${asOf}`;
     curPage = 1;
-    renderAll();        // tab 计数 / KPI / 表格均随基准日变化
+    renderAll();        // tab 计数 / KPI / 表格均随日期变化
   }
-  flAsOf.addEventListener('change', applyAsOf);
+  // 日期选择：欧拉 DatePicker 下拉面板（替代浏览器原生日期下拉）
+  const datePop = document.createElement('div');
+  datePop.className = 'tf-pop is-date';
+  datePop.id = 'datePop';
+  datePop.setAttribute('role', 'dialog');
+  datePop.setAttribute('aria-label', '统计日选择');
+  document.body.appendChild(datePop);
+  const DP_WEEK = ['一', '二', '三', '四', '五', '六', '日'];
+  const dpISO = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  let dpY = 0, dpM = 0;   // 面板当前展示的年 / 月（0-11）
 
-  // 达标状态多选：与表头状态筛选共用 curStSel，浮层 fixed 挂 body
-  const flStatusPop = document.createElement('div');
-  flStatusPop.className = 'tf-pop is-status';
-  flStatusPop.id = 'flStatusPop';
-  flStatusPop.setAttribute('role', 'dialog');
-  flStatusPop.setAttribute('aria-label', '达标状态多选筛选');
-  document.body.appendChild(flStatusPop);
-  let flDraft = new Set();      // 弹窗内暂存的勾选，确认后才生效
-
-  function syncFlStatus() {
-    const n = curStSel.size;
-    const name = !n ? '全部' : (n === 1 ? STATUS_NAME[[...curStSel][0]] : `已选 ${n} 项`);
-    flStatusVal.textContent = name;
-    flStatusVal.dataset.empty = n ? '0' : '1';
-    flStatusBtn.dataset.on = n ? '1' : '0';
-    flStatusBtn.setAttribute('aria-label', `达标状态筛选，当前${name}`);
+  function dpSyncView() {
+    const [y, m] = (asOf || DATA_DAY).split('-').map(Number);
+    dpY = y; dpM = m - 1;
   }
 
-  function openFlStatusPop() {
-    flDraft = new Set(curStSel);
-    flStatusPop.innerHTML = '<div class="tf-checks">' + STATUS_ORDER.filter(st => st !== 'all').map(st => {
-      const n = CONTRACTS.filter(c => (curPrf === 'ALL' || c.prf === curPrf) && matchQuery(c) && matchFields(c) && statusOf(c) === st).length;
-      return `<button class="tf-check" type="button" role="checkbox" aria-checked="${flDraft.has(st)}" data-st="${st}"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4.5 4.5L19 8"/></svg></span><span class="lb">${STATUS_NAME[st]}</span><span class="n">${n}</span></button>`;
-    }).join('') + '</div><div class="pop-actions"><button class="btn" type="button" data-act="reset">重置</button><button class="btn btn-primary" type="button" data-act="ok">确认</button></div>';
-    flStatusPop.classList.add('is-open');
-    flStatusBtn.setAttribute('aria-expanded', 'true');
-    placePop(flStatusPop, flStatusBtn);
+  function renderDatePop() {
+    const sel = asOf;
+    const today = todayISO();
+    const first = new Date(dpY, dpM, 1);
+    const lead = (first.getDay() + 6) % 7;         // 周一为一周首列
+    const start = new Date(dpY, dpM, 1 - lead);
+    let days = '';
+    for (let i = 0; i < 42; i++) {
+      const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const iso = dpISO(dt.getFullYear(), dt.getMonth(), dt.getDate());
+      const out = dt.getMonth() !== dpM;
+      const dis = out || iso > DATA_DAY;
+      const cls = ['dp-day'];
+      if (out) cls.push('is-out');
+      if (iso === today) cls.push('is-today');
+      if (iso === sel) cls.push('is-sel');
+      days += `<button class="${cls.join(' ')}" type="button" data-date="${iso}"${dis ? ' disabled' : ''} aria-pressed="${iso === sel}"${iso === sel ? ' aria-current="date"' : ''}>${dt.getDate()}</button>`;
+    }
+    const todayDis = today > DATA_DAY;
+    datePop.innerHTML = `<div class="dp-head">
+        <button class="dp-nav" type="button" data-nav="-1" aria-label="上个月"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <span class="dp-title">${dpY}年${dpM + 1}月</span>
+        <button class="dp-nav" type="button" data-nav="1" aria-label="下个月"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="dp-week">${DP_WEEK.map(w => `<span>${w}</span>`).join('')}</div>
+      <div class="dp-days">${days}</div>
+      <div class="dp-foot"><button class="dp-today-btn" type="button" data-today${todayDis ? ' disabled' : ''}${todayDis ? ` title="数据仅到 ${DATA_DAY}"` : ''}>今天</button></div>`;
   }
 
-  function closeFlStatusPop() {
-    if (!flStatusPop.classList.contains('is-open')) return;
-    flStatusPop.classList.remove('is-open');
-    flStatusBtn.setAttribute('aria-expanded', 'false');
+  function openDatePop() {
+    dpSyncView();
+    renderDatePop();
+    datePop.classList.add('is-open');
+    metaDateBtn.setAttribute('aria-expanded', 'true');
+    placePop(datePop, metaDateBtn);
   }
 
-  flStatusBtn.addEventListener('click', () => {
-    flStatusPop.classList.contains('is-open') ? closeFlStatusPop() : openFlStatusPop();
+  function closeDatePop() {
+    if (!datePop.classList.contains('is-open')) return;
+    datePop.classList.remove('is-open');
+    metaDateBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  metaDateBtn.addEventListener('click', () => {
+    datePop.classList.contains('is-open') ? closeDatePop() : openDatePop();
   });
-  flStatusPop.addEventListener('click', e => {
-    const chk = e.target.closest('.tf-check');
-    if (chk) {
-      const st = chk.dataset.st;
-      flDraft.has(st) ? flDraft.delete(st) : flDraft.add(st);
-      chk.setAttribute('aria-checked', String(flDraft.has(st)));
+  metaDateBtn.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); openDatePop(); }
+  });
+  datePop.addEventListener('click', e => {
+    const nav = e.target.closest('[data-nav]');
+    if (nav) {
+      const dt = new Date(dpY, dpM + Number(nav.dataset.nav), 1);
+      dpY = dt.getFullYear(); dpM = dt.getMonth();
+      renderDatePop();
+      placePop(datePop, metaDateBtn);
       return;
     }
-    const act = e.target.closest('[data-act]');
-    if (!act) return;
-    if (act.dataset.act === 'reset') {
-      flDraft.clear();
-      flStatusPop.querySelectorAll('.tf-check').forEach(b => b.setAttribute('aria-checked', 'false'));
-    } else {
-      curStSel.clear();
-      flDraft.forEach(s => curStSel.add(s));
-      curPage = 1;
-      renderAll();
-      closeFlStatusPop();
+    if (e.target.closest('[data-today]')) {
+      const t = todayISO();
+      if (t > DATA_DAY) return;
+      asOf = t;
+      closeDatePop();
+      applyAsOf();
+      return;
     }
+    const day = e.target.closest('.dp-day');
+    if (!day || day.disabled) return;
+    asOf = day.dataset.date;
+    closeDatePop();
+    applyAsOf();
   });
 
   // ---------- 表头字段筛选（预估期间 / 期初净值 / 期末净值 / 基准利率/行情）----------
@@ -1868,8 +2268,9 @@
     fBtns.forEach(btn => {
       const sel = fieldSel[btn.dataset.fcol];
       btn.dataset.on = sel.size ? '1' : '0';
+      const nm = fieldOps(btn.dataset.fcol).name;
       let name = '全部';
-      if (sel.size === 1) name = FSTATUS_NAME[[...sel][0]];
+      if (sel.size === 1) name = nm[[...sel][0]];
       else if (sel.size > 1) name = `已选 ${sel.size} 项`;
       btn.title = `${FCOL_NAME[btn.dataset.fcol]}：${name}`;
       btn.setAttribute('aria-label', `${FCOL_NAME[btn.dataset.fcol]}筛选，当前${name}`);
@@ -1879,11 +2280,12 @@
   function openFieldPop(key, btn) {
     fCurKey = key;
     fDraft = new Set(fieldSel[key]);
+    const ops = fieldOps(key);
     fieldPop.setAttribute('aria-label', `${FCOL_NAME[key]}筛选`);
-    fieldPop.innerHTML = '<div class="tf-checks">' + FSTATUS_ORDER.map(st => {
+    fieldPop.innerHTML = '<div class="tf-checks">' + ops.order.map(st => {
       const n = CONTRACTS.filter(c => (curPrf === 'ALL' || c.prf === curPrf) && matchStatus(c) && matchQuery(c) &&
         Object.keys(fieldSel).every(k => k === key || matchField(k, c)) && FIELD_STATUS[key](c) === st).length;
-      return `<button class="tf-check" type="button" role="checkbox" aria-checked="${fDraft.has(st)}" data-st="${st}"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4.5 4.5L19 8"/></svg></span><span class="lb">${FSTATUS_NAME[st]}</span><span class="n">${n}</span></button>`;
+      return `<button class="tf-check" type="button" role="checkbox" aria-checked="${fDraft.has(st)}" data-st="${st}"><span class="box"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4.5 4.5L19 8"/></svg></span><span class="lb">${ops.name[st]}</span><span class="n">${n}</span></button>`;
     }).join('') + '</div><div class="pop-actions"><button class="btn" type="button" data-act="reset">重置</button><button class="btn btn-primary" type="button" data-act="ok">确认</button></div>';
     fieldPop.classList.add('is-open');
     btn.setAttribute('aria-expanded', 'true');
@@ -1932,7 +2334,7 @@
     if (searchPop.classList.contains('is-open') && !e.target.closest('#qBtn') && !e.target.closest('#searchPop')) closeSearchPop();
     if (statusPop.classList.contains('is-open') && !e.target.closest('#statusBtn') && !e.target.closest('#statusPop')) closeStatusPop();
     if (fieldPop.classList.contains('is-open') && !e.target.closest('.fbtn') && !e.target.closest('#fieldPop')) closeFieldPop();
-    if (flStatusPop.classList.contains('is-open') && !e.target.closest('#flStatus') && !e.target.closest('#flStatusPop')) closeFlStatusPop();
+    if (datePop.classList.contains('is-open') && !e.target.closest('#metaDateBtn') && !e.target.closest('#datePop')) closeDatePop();
     if (pathPop.classList.contains('is-open') && !e.target.closest('#pathBtn') && !e.target.closest('#pathPop')) closePathPop();
   });
   document.addEventListener('keydown', e => {
@@ -1940,7 +2342,7 @@
     closeSearchPop();
     closeStatusPop();
     closeFieldPop();
-    closeFlStatusPop();
+    closeDatePop();
     closePathPop();
   });
   // 表格横滚 / 窗口滚动与缩放时浮层跟随（表头首末列 sticky，位置不丢）
@@ -1951,7 +2353,7 @@
       const btn = fBtns.find(b => b.dataset.fcol === fCurKey);
       if (btn) placePop(fieldPop, btn, 'right');
     }
-    if (flStatusPop.classList.contains('is-open')) placePop(flStatusPop, flStatusBtn);
+    if (datePop.classList.contains('is-open')) placePop(datePop, metaDateBtn);
     if (pathPop.classList.contains('is-open')) placePop(pathPop, pathBtn, 'right');
   };
   addEventListener('resize', repositionHeaderPops);
@@ -1971,7 +2373,7 @@
   let overflowCats = [];      // 当前被收进「更多」的计算路径键
 
   const tabHTML = code =>
-    `<button class="tab" role="tab" aria-selected="${code === curPrf}" data-path="${code}">${PATH_NAME[code]}<span class="n">${prfCount(code)}</span></button>`;
+    `<button class="tab" role="tab" aria-selected="${code === curPrf}" data-path="${code}" title="${(PATH_RULES[code] || PATH_RULES.ALL).title}：${(PATH_RULES[code] || PATH_RULES.ALL).desc || ''}">${PATH_NAME[code]}<span class="n">${prfCount(code)}</span></button>`;
 
   function layoutTabs() {
     tabsEl.innerHTML = PATH_ORDER.map(tabHTML).join('');
@@ -2166,8 +2568,9 @@
     renderTable();
     syncStatusUi();
     syncFieldBtns();
-    syncFlStatus();
     syncPathBtn();
+    syncReviewEntry();
+    if (curView === 'review') renderReview();
   }
 
   // 顶部卡片：点状态卡片筛选下方表格，点「合同总数」回到全部
@@ -2190,6 +2593,10 @@
   // 表格横向滚动：首列 / 末列悬浮阴影随滚动位置开关
   const tableWrap = document.querySelector('.table-wrap');
   function syncStickyShadow() {
+    // 末列（操作）实宽随「审核」按钮有无变化，量出后写给倒数第二列做 right 偏移，保证两列紧贴不重叠
+    const opsTh = tableWrap.querySelector('thead th:last-child');
+    const opsW = opsTh ? opsTh.getBoundingClientRect().width : 0;
+    if (opsW > 0) tableWrap.style.setProperty('--ops-col-w', opsW + 'px');
     const max = tableWrap.scrollWidth - tableWrap.clientWidth;
     tableWrap.classList.toggle('is-x-scrolled', tableWrap.scrollLeft > 1);
     tableWrap.classList.toggle('is-x-more', tableWrap.scrollLeft < max - 1);
@@ -2212,7 +2619,6 @@
     tipAnchor = null;
   }
 
-  const tipHost = theadEl;
   // 开关说明气泡：表头问号与抽屉内「计算口径」图标共用
   function openTip(btn) {
     if (!btn) return;
@@ -2228,36 +2634,29 @@
     tipAnchor = btn;
     placePop(tipPop, btn);
   }
-  // 点击问号按钮切换字段说明面板（欧拉 th-btn + tf-pop 口径）
-  tipHost.addEventListener('click', e => {
-    const btn = e.target.closest('.th-tip');
-    if (!btn) return;
-    e.stopPropagation();
-    openTip(btn);
-  });
-  // 抽屉内同款图标（合同详情里的计费口径说明）：悬浮即说，点击也可开关
-  const dwTipHost = document.getElementById('dwPanel');
-  dwTipHost.addEventListener('click', e => {
-    const btn = e.target.closest('.th-tip');
-    if (!btn) return;
-    e.stopPropagation();
-    openTip(btn);
-  });
-  dwTipHost.addEventListener('pointerover', e => {
+  // 悬停即显：表头字段说明与抽屉内计费口径图标共用（移入气泡不关）
+  document.addEventListener('pointerover', e => {
     const btn = e.target.closest('.th-tip');
     if (!btn || btn === tipAnchor) return;
     openTip(btn);
   });
-  dwTipHost.addEventListener('pointerout', e => {
+  document.addEventListener('pointerout', e => {
     const btn = e.target.closest('.th-tip');
     if (!btn || btn !== tipAnchor) return;
     const to = e.relatedTarget;
-    if (to && to.closest && to.closest('.tip-pop')) return;   // 移入气泡不关
+    if (to && to.closest && (to.closest('.tip-pop') || to.closest('.th-tip') === btn)) return;   // 移入气泡 / 按钮内子元素不关
     closeTip();
   });
-  // 面板外点击 / Esc 关闭；滚动缩放只重定位不关闭（与表头筛选浮层同口径）
+  // 触屏 / 键盘聚焦点击兜底展示（已显示时再次点击不关闭）
   document.addEventListener('click', e => {
-    if (tipAnchor && !tipHost.contains(e.target)) closeTip();
+    const btn = e.target.closest('.th-tip');
+    if (!btn) return;
+    e.stopPropagation();
+    if (btn !== tipAnchor) openTip(btn);
+  });
+  // 气泡与触发器之外点击 / Esc 关闭；滚动缩放只重定位不关闭（与表头筛选浮层同口径）
+  document.addEventListener('click', e => {
+    if (tipAnchor && !tipPop.contains(e.target) && !e.target.closest('.th-tip')) closeTip();
   });
   addEventListener('keydown', e => { if (e.key === 'Escape') closeTip(); });
   addEventListener('scroll', () => { if (tipAnchor) placePop(tipPop, tipAnchor); }, {passive:true, capture:true});
@@ -2297,8 +2696,9 @@
     const c = CONTRACTS[Number(btn.dataset.idx)];
     if (!c) return;
     const ps = paramState(c);
-    paramPop.innerHTML = `<h4>${PARAM_TOTAL} 键参数就绪</h4>` + ps.list.map(p =>
-      `<div class="pp-row"><span class="pk">${p.k}</span><span class="pn">${p.name}</span><span class="ps" data-s="${p.ok ? 'ok' : 'pending'}">${p.ok ? '生效' : '待确认'}</span></div>`
+    paramPop.innerHTML = `<h4>${PARAM_TOTAL} 键参数就绪</h4>
+      <div class="pp-row head"><span class="pk">参数键</span><span class="pn">名称</span><span class="ps">状态</span><span class="pp-src">来源</span><span class="pp-note">原始备注</span></div>` + ps.list.map(p =>
+      `<div class="pp-row"><span class="pk">${p.k}</span><span class="pn">${p.name}</span><span class="ps" data-s="${p.ok ? 'ok' : 'pending'}">${p.ok ? '生效' : '待确认'}</span><span class="pp-src"><span class="src">${PARAM_SRC_NAME[p.src]}</span></span><span class="pp-note">${p.ok ? '生效' : '待业务确认'}</span></div>`
     ).join('');
     paramPop.classList.add('is-open');
     positionParams(btn);
@@ -2345,7 +2745,7 @@
     pastPop.innerHTML = `<h4>${PAST_LABEL[kind]} · 往期记录（元）</h4>
       <table>
         <thead><tr><th scope="col">年份</th><th scope="col">金额</th><th scope="col">封顶核对</th></tr></thead>
-        <tbody>${rows}<tr class="is-cur"><td>${y} 年度（本年度）</td><td>${fmt(cur)}</td><td>–</td></tr></tbody>
+        <tbody>${rows}<tr class="is-cur"><td>${y} 年度</td><td>${fmt(cur)}</td><td>–</td></tr></tbody>
       </table>`;
     pastPop.classList.add('is-open');
     positionPast(btn);
@@ -2362,6 +2762,13 @@
       closePast();
       closeParams();
       openParams(pbtn);
+      return;
+    }
+    // 行内删除：气泡二次确认，确认后只删当前合同
+    const delbtn = e.target.closest('.row-del');
+    if (delbtn) {
+      e.preventDefault();
+      openPopconfirm(CONTRACTS[Number(delbtn.dataset.idx)], delbtn);
       return;
     }
     // 行点击：单选高亮（浅黄底），再点同一行取消
@@ -2437,9 +2844,9 @@
   const dwPanel = document.getElementById('dwPanel');
   const dwBody = document.getElementById('dwBody');
   const dwNameEl = document.getElementById('dwName');
-  const dwChipEl = document.getElementById('dwChip');
   const dwPathEl = document.getElementById('dwPath');
   let dwOpener = null;
+  let dwCur = null;   // 抽屉当前展示的合同（删除时用）
 
   const daysOf = (a, b) => Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 86400000));
 
@@ -2456,15 +2863,16 @@
     const st = statusOf(c);
     const rule = PATH_RULES[pathOf(c)] || PATH_RULES.ALL;
     const days = daysOf(c.d, queryDay());
-    const annual = (c.gain != null && c.prem) ? ((c.gain - c.prem) / c.prem * 365 / days * 100) : null;
+    // 已实现利率与档位均跟主表 rateCells / 达标状态同源，避免抽屉里「最高档」与标题「未达标」打架
+    const rc = rateCells(c);
+    const annual = rc ? rc.n : null;
     // 不计提合同与待审核合同都没有金额，trace 要分开写
     const noFeeTxt = c.kind === 'n' ? '不计提，仅收固定管理费' : '待人工审核，暂不计提';
     const pathTxt = c.fee == null ? noFeeTxt : PATH_NAME[pathOf(c)];
 
     // 头部
+    dwCur = c;
     dwNameEl.textContent = c.n;
-    dwChipEl.dataset.s = st;
-    dwChipEl.innerHTML = `<span class="pt" aria-hidden="true"></span>${CHIP[st]}`;
     dwPathEl.textContent = c.prf ? `${pathTxt} · ${c.prf}` : pathTxt;
 
     // 上部分：估算参数 / 达档情况共用口径（预估时间、已实现利率按页面截止日折算）
@@ -2572,24 +2980,24 @@
     const feeTip = (name, text) => `<button class="th-btn th-tip" type="button" aria-expanded="false" aria-label="${name}计费口径说明" data-tip="${text}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.35 6.25a1.75 1.75 0 1 1 2.42 1.62c-.42.19-.62.48-.62.92v.26" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="8.05" cy="11.5" r=".95" fill="currentColor"/></svg></button>`;
     const feeTable = `<table class="dw-tbl fee">
         <colgroup><col style="width:20%"><col style="width:33%"><col style="width:12%"><col style="width:35%"></colgroup>
-        <thead><tr><th>费用项目</th><th class="c">预估金额（元）</th><th class="c">占比</th><th>支付规则</th></tr></thead>
+        <thead><tr><th>费用项目</th><th class="r">预估金额（元）</th><th class="r">占比</th><th>支付规则</th></tr></thead>
         <tbody>
           <tr>
             <th class="lb">基本管理费${feeTip('基本管理费', '费率 × 计费基数 × 天数')}</th>
             <td class="r num">${fe ? fmt(fe.base) : '—'}</td>
-            <td class="c">${basePct || '—'}</td>
+            <td class="r">${basePct || '—'}</td>
             <td>${payBase}</td>
           </tr>
           <tr>
             <th class="lb">业绩报酬${feeTip('业绩报酬', rule.title)}</th>
             <td class="r num">${fe ? fmt(fe.perf) : '—'}</td>
-            <td class="c">${perfPct || '—'}</td>
+            <td class="r">${perfPct || '—'}</td>
             <td>${payPerf}</td>
           </tr>
           <tr class="total">
             <th class="lb">合计</th>
             <td class="r num">${fe ? fmt(fe.total) : '—'}</td>
-            <td class="c">${fe ? '100%' : '—'}</td>
+            <td class="r">${fe ? '100%' : '—'}</td>
             <td>—</td>
           </tr>
         </tbody>
@@ -2608,30 +3016,50 @@
         <tbody>${estRows}</tbody>
       </table>`;
 
-    // 达标机会：状态、实现利率与档位（不重算缺口，缺项按 — 处理）
+    // 达标机会：档位按达标状态推导（与标题胶囊同一口径），不重算缺口
     const tierTxt = (() => {
-      if (annual == null || !rateBase) return '—';
-      const m = annual / rateBase;
-      if (m >= 2) return '最高档 10.00%';
-      if (m >= 1.5) return '档2 8.00%';
-      if (m >= 1) return '档1 7.00%';
+      if (!rc || !rateBase || st === 'none') return '—';
+      if (st === 'done') return '最高档 10.00%';
+      if (st === 'edge' || st === 'offset') return '档1 7.00%';
       return '尚未达档';
     })();
-    // 达档情况：当前档位 / 最近目标 / 利差与缺口（基准利率口径单独跨列）
+    const nextTxt = (() => {
+      if (!rc || !rateBase || st === 'none' || st === 'done') return '—';
+      return (st === 'edge' || st === 'offset') ? '档2 8.00%' : '档1 7.00%';
+    })();
+    // 达标机会：再升一级所需参数（目标档位 / 目标年化阈值 / 目标利差 / 缺口金额估算）
+    const step = (() => {
+      if (!rc || !rateBase || st === 'none') return null;
+      if (st === 'done') return {tier:'已是最高档', thr:'—', diff:'—', gap:'—'};
+      const up = (st === 'edge' || st === 'offset');
+      const thr = rateBase * (up ? 1.5 : 1);
+      const diff = Math.max(thr - rc.n, 0);
+      return {
+        tier: up ? '档2 8.00%' : '档1 7.00%',
+        thr: pct2(thr),
+        diff: diff > 0 ? `-${diff.toFixed(2)}pp` : '已达阈值',
+        gap: (c.prem != null && diff > 0)
+          ? `≈ ¥${fmt(Math.round(diff / 100 * c.prem * days / 365))}<span class="dw-sub">期初净值 ${fmt(c.prem)} × 利差 ${diff.toFixed(2)}% × ${days}/365</span>`
+          : '—'
+      };
+    })();
+    // 达档情况：当前档位（档位标签）/ 下一档位 / 基准利率口径（升级参数放到「达标机会」，不重复展示）
+    const tierTag = tierTxt === '—'
+      ? '—'
+      : `<span class="path"${st === 'done' || st === 'edge' || st === 'offset' ? ' data-tone="gold"' : ''}>${tierTxt}</span>`;
     const tierTable = `<table class="dw-tbl">
         <colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup>
         <tbody>
-          <tr><th class="lb">当前已达档</th><td>${tierTxt}</td><th class="lb">最近目标</th><td>—</td></tr>
-          <tr><th class="lb">目标利差</th><td>—</td><th class="lb">缺口金额（估算）</th><td>—</td></tr>
+          <tr><th class="lb">当前已达档</th><td>${tierTag}</td><th class="lb">下一档位</th><td>${nextTxt}</td></tr>
           <tr><th class="lb">基准利率 / 行情</th><td colspan="3">${rateTxt}</td></tr>
         </tbody>
       </table>`;
-    // 达标机会：三组键值并排，缺项按 — 处理
+    // 达标机会：再升一级的关键参数（缺项按 — 处理）
     const chanceTable = `<table class="dw-tbl">
         <colgroup><col style="width:14%"><col style="width:21%"><col style="width:14%"><col style="width:19%"><col style="width:14%"><col style="width:18%"></colgroup>
         <tbody>
-          <tr><th class="lb">判档口径</th><td>年化 · 365 天折算</td><th class="lb">当前已达档</th><td>${tierTxt}</td><th class="lb">最近目标</th><td>—</td></tr>
-          <tr><th class="lb">目标利差</th><td>—</td><th class="lb">缺口金额（估算）</th><td colspan="3">—</td></tr>
+          <tr><th class="lb">升级目标</th><td>${step ? step.tier : '—'}</td><th class="lb">目标年化利率</th><td>${step ? step.thr : '—'}</td><th class="lb">目标利差</th><td>${step ? step.diff : '—'}</td></tr>
+          <tr><th class="lb">缺口金额（估算）</th><td colspan="3">${step ? step.gap : '—'}</td><th class="lb">判档口径</th><td>年化 · 365 天折算</td></tr>
         </tbody>
       </table>`;
 
@@ -2685,6 +3113,7 @@
     dwMask.classList.remove('is-open');
     dwPanel.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('dw-lock');
+    dwCur = null;
     if (dwOpener) { dwOpener.focus(); dwOpener = null; }
   }
 
@@ -2708,6 +3137,530 @@
     const first = items[0], last = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  // ---------- 合同写操作：上传（演示）/ 删除（行内 + 抽屉，气泡二次确认） ----------
+  // 删除二次确认：气泡提示（Popconfirm）贴触发按钮弹出，带指向箭头
+  const pfPop = document.createElement('div');
+  pfPop.className = 'pf-pop';
+  pfPop.id = 'pfPop';
+  pfPop.setAttribute('role', 'alertdialog');
+  pfPop.setAttribute('aria-label', '删除确认');
+  document.body.appendChild(pfPop);
+  let pfTarget = null;
+  let pfAnchor = null;
+
+  function placePopconfirm() {
+    if (!pfAnchor) return;
+    const r = pfAnchor.getBoundingClientRect();
+    const pw = pfPop.offsetWidth, ph = pfPop.offsetHeight;
+    const gap = 12, arrowW = 16;
+    let top = r.bottom + gap, above = false;
+    if (top + ph > innerHeight - 8) { top = Math.max(8, r.top - ph - gap); above = true; }
+    const ax = r.left + r.width / 2;                      // 箭头对准触发按钮中心
+    const left = Math.max(8, Math.min(ax - pw / 2, innerWidth - pw - 8));
+    pfPop.style.left = left + 'px';
+    pfPop.style.top = top + 'px';
+    pfPop.classList.toggle('is-above', above);
+    const arrow = pfPop.querySelector('.pf-arrow');
+    if (arrow) arrow.style.left = Math.max(12, Math.min(ax - left - arrowW / 2, pw - 12 - arrowW)) + 'px';
+  }
+
+  function openPopconfirm(c, anchor) {
+    if (!c || !anchor) return;
+    if (pfAnchor === anchor && pfPop.classList.contains('is-open')) { closePopconfirm(); return; }
+    closePopconfirm(false);
+    pfTarget = c;
+    pfAnchor = anchor;
+    pfPop.innerHTML = `<div class="pf-message">
+        <span class="pf-ico"><svg viewBox="64 64 896 896" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm-32 232c0-4.4 3.6-8 8-8h48c4.4 0 8 3.6 8 8v272c0 4.4-3.6 8-8 8h-48c-4.4 0-8-3.6-8-8V296zm32 440a48.01 48.01 0 010-96 48.01 48.01 0 010 96z"/></svg></span>
+        <p class="pf-text">确认删除该项目吗?</p>
+      </div>
+      <div class="pf-foot">
+        <button class="pf-cancel" type="button" data-act="cancel">取消</button>
+        <button class="pf-ok" type="button" data-act="ok">确认</button>
+      </div>
+      <span class="pf-arrow" aria-hidden="true"></span>`;
+    placePopconfirm();
+    pfPop.classList.add('is-open');
+    anchor.setAttribute('aria-expanded', 'true');
+    const cancel = pfPop.querySelector('[data-act="cancel"]');
+    if (cancel) cancel.focus();
+  }
+
+  function closePopconfirm(refocus = true) {
+    if (!pfPop.classList.contains('is-open')) return;
+    const anchor = pfAnchor;
+    pfPop.classList.remove('is-open');
+    pfTarget = null;
+    pfAnchor = null;
+    if (anchor) {
+      anchor.setAttribute('aria-expanded', 'false');
+      if (refocus && anchor.isConnected) anchor.focus();
+    }
+  }
+
+  pfPop.addEventListener('click', e => {
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    if (act.dataset.act === 'ok') {
+      const c = pfTarget;
+      closePopconfirm(false);
+      if (c) removeContract(c);
+    } else closePopconfirm();
+  });
+  document.addEventListener('click', e => {
+    if (!pfPop.classList.contains('is-open')) return;
+    if (e.target.closest('#pfPop') || e.target.closest('.row-del') || e.target.closest('#dwDel')) return;
+    closePopconfirm();
+  });
+  // 气泡打开时 Esc 只关气泡，不连带关抽屉
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && pfPop.classList.contains('is-open')) {
+      e.stopImmediatePropagation();
+      closePopconfirm();
+    }
+  }, true);
+  addEventListener('resize', () => { if (pfPop.classList.contains('is-open')) placePopconfirm(); });
+  addEventListener('scroll', () => { if (pfPop.classList.contains('is-open')) placePopconfirm(); }, {passive:true, capture:true});
+
+  function removeContract(c) {
+    const i = CONTRACTS.indexOf(c);
+    if (i < 0) return;
+    CONTRACTS.splice(i, 1);
+    if (dwCur === c) closeDrawer();
+    const pages = Math.max(1, Math.ceil(filtered().length / PAGE_SIZE));
+    if (curPage > pages) curPage = pages;
+    closeParams();
+    closePast();
+    renderAll();
+    showToast(`已删除合同：${c.n}`, 'success');
+  }
+
+  // 操作提示：欧拉 Message（success / warning / error / info 实心圆图标，顶部居中，逐条自动消失，最多同显 3 条）
+  const MSG_ICONS = {
+    success: '<path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm193.5 301.7l-210.6 292a31.8 31.8 0 01-51.7 0L318.5 484.9c-3.8-5.3 0-12.7 6.5-12.7h46.9c10.2 0 19.9 4.9 25.9 13.3l71.2 98.8 157.2-218c6-8.3 15.6-13.3 25.9-13.3H699c6.5 0 10.3 7.4 6.5 12.7z"/>',
+    warning: '<path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm-32 232c0-4.4 3.6-8 8-8h48c4.4 0 8 3.6 8 8v272c0 4.4-3.6 8-8 8h-48c-4.4 0-8-3.6-8-8V296zm32 440a48.01 48.01 0 010-96 48.01 48.01 0 010 96z"/>',
+    error: '<path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm165.4 618.2l-66-.3L512 563.4l-99.3 118.4-66.1.3c-4.4 0-8-3.5-8-8 0-1.9.7-3.7 1.9-5.2l130.1-155L340.5 359a8.32 8.32 0 01-1.9-5.2c0-4.4 3.6-8 8-8l66.1.3L512 464.6l99.3-118.4 66-.3c4.4 0 8 3.5 8 8 0 1.9-.7 3.7-1.9 5.2L553.5 514l130 155c1.2 1.5 1.9 3.3 1.9 5.2 0 4.4-3.6 8-8 8z"/>',
+    info: '<path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm32 664c0 4.4-3.6 8-8 8h-48c-4.4 0-8-3.6-8-8V456c0-4.4 3.6-8 8-8h48c4.4 0 8 3.6 8 8v272zm-32-344a48.01 48.01 0 010-96 48.01 48.01 0 010 96z"/>'
+  };
+  const msgLayer = document.createElement('div');
+  msgLayer.className = 'msg-layer';
+  msgLayer.setAttribute('aria-live', 'polite');
+  document.body.appendChild(msgLayer);
+  function showToast(msg, type = 'success', duration = 3000) {
+    const kind = MSG_ICONS[type] ? type : 'success';
+    const item = document.createElement('div');
+    item.className = 'msg-item';
+    item.dataset.type = kind;
+    item.setAttribute('role', 'status');
+    item.innerHTML = `<svg class="msg-ico" viewBox="0 0 1024 1024" fill="currentColor" aria-hidden="true">${MSG_ICONS[kind]}</svg><span class="msg-text">${escHtml(msg)}</span>`;
+    msgLayer.appendChild(item);
+    while (msgLayer.children.length > 3) msgLayer.firstElementChild.remove();
+    requestAnimationFrame(() => item.classList.add('is-open'));
+    setTimeout(() => {
+      item.classList.remove('is-open');
+      setTimeout(() => item.remove(), 220);
+    }, duration);
+  }
+
+  // 上传合同：演示环境不解析文件正文，上传成功后先弹窗展示预审结果，确认无误再提交入看板
+  const uploadInput = document.getElementById('uploadInput');
+  const uploadBtn = document.getElementById('uploadBtn');
+  uploadBtn.addEventListener('click', () => uploadInput.click());
+  uploadInput.addEventListener('change', () => {
+    const files = [...uploadInput.files];
+    uploadInput.value = '';
+    if (!files.length) return;
+    openPrecheck(files, uploadBtn);
+  });
+
+  document.getElementById('dwDel').addEventListener('click', e => { e.stopPropagation(); openPopconfirm(dwCur, e.currentTarget); });
+
+  // ---------- 人工审核：队列视图 / 审核弹窗 / 审核留痕 ----------
+  const boardView = document.getElementById('boardView');
+  const reviewView = document.getElementById('reviewView');
+  const reviewEntry = document.getElementById('reviewEntry');
+  const rvPendingTbl = document.getElementById('rvPendingTbl');
+  const rvPendingBody = document.getElementById('rvPendingBody');
+  const rvPendingEmpty = document.getElementById('rvPendingEmpty');
+  const rvLogTbl = document.getElementById('rvLogTbl');
+  const rvLogBody = document.getElementById('rvLogBody');
+  const rvLogEmpty = document.getElementById('rvLogEmpty');
+  let curView = 'board';
+
+  const escHtml = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const pendingList = () => CONTRACTS.filter(c => reviewState(c) === 'pending');
+
+  function syncReviewEntry() {
+    const n = pendingList().length;
+    const inReview = curView === 'review';
+    reviewEntry.setAttribute('aria-pressed', String(inReview));
+    reviewEntry.setAttribute('aria-label', inReview ? '返回业绩报酬看板' : `人工审核队列，${n} 条待审核`);
+    reviewEntry.innerHTML = inReview
+      ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>返回看板`
+      : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>人工审核${n ? `<span class="rv-badge">${n}</span>` : ''}`;
+  }
+
+  function renderReview() {
+    const pending = pendingList();
+    const passed = REVIEW_LOG.filter(r => r.result === 'approved').length;
+    const rejected = REVIEW_LOG.filter(r => r.result === 'rejected').length;
+    document.getElementById('rvStatPending').textContent = pending.length;
+    document.getElementById('rvStatApproved').textContent = passed;
+    document.getElementById('rvStatRejected').textContent = rejected;
+    document.getElementById('rvPendingCount').textContent = `共 ${pending.length} 条`;
+
+    rvPendingTbl.hidden = !pending.length;
+    rvPendingEmpty.hidden = !!pending.length;
+    rvPendingBody.innerHTML = pending.map(c => {
+      const ps = paramState(c);
+      const full = ps.ready === PARAM_TOTAL;
+      const nav = v => v == null ? '<span class="na-text">待提供</span>' : `<span class="money">${fmt(v)}</span>`;
+      return `<tr>
+        <td class="rv-name">${escHtml(c.n)}</td>
+        <td><span class="path">${PATH_NAME[pathOf(c)]}</span></td>
+        <td><span class="range">${c.d.replace(/-/g, '/')}</span></td>
+        <td class="r">${nav(c.prem)}</td>
+        <td class="r">${nav(c.gain)}</td>
+        <td><span class="params" data-s="${full ? 'done' : 'pending'}"><span class="frac">${ps.ready}/${PARAM_TOTAL}</span></span></td>
+        <td><span class="rv-reason">${reviewReason(c)}</span></td>
+        <td><button class="rv-go" type="button" data-idx="${CONTRACTS.indexOf(c)}" aria-label="审核合同 ${escHtml(c.n)}">审核</button></td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('rvLogCount').textContent = `共 ${REVIEW_LOG.length} 条`;
+    rvLogTbl.hidden = !REVIEW_LOG.length;
+    rvLogEmpty.hidden = !!REVIEW_LOG.length;
+    rvLogBody.innerHTML = REVIEW_LOG.map(r => {
+      const ok = r.result === 'approved';
+      return `<tr>
+        <td><span class="range">${r.at}</span></td>
+        <td class="rv-name">${escHtml(r.name)}</td>
+        <td><span class="chip" data-s="${ok ? 'done' : 'rejected'}">${ok ? '已通过' : '已驳回'}</span></td>
+        <td>${escHtml(r.by)}</td>
+        <td class="rv-note">${r.note ? escHtml(r.note) : '<span class="muted-text">—</span>'}</td>
+        <td class="r">${ok ? `<span class="money">${fmt(r.base)}</span><span class="muted-text"> / </span><span class="money">${fmt(r.perf)}</span>` : '<span class="muted-text">—</span>'}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function setView(v) {
+    curView = v;
+    boardView.hidden = v !== 'board';
+    reviewView.hidden = v !== 'review';
+    closeParams();
+    closePast();
+    closeMore();
+    closePathPop();
+    if (v === 'review') renderReview();
+    syncReviewEntry();
+  }
+  reviewEntry.addEventListener('click', () => setView(curView === 'review' ? 'board' : 'review'));
+
+  // 审核弹窗：填写审核结论、意见、审核人；通过时回填基本管理费与业绩报酬
+  const rvMask = document.getElementById('rvMask');
+  const rvDialog = document.getElementById('rvDialog');
+  const rvSub = document.getElementById('rvSub');
+  const rvMeta = document.getElementById('rvMeta');
+  const rvOpts = document.getElementById('rvOpts');
+  const rvFeeRow = document.getElementById('rvFeeRow');
+  const rvBase = document.getElementById('rvBase');
+  const rvPerf = document.getElementById('rvPerf');
+  const rvBy = document.getElementById('rvBy');
+  const rvNote = document.getElementById('rvNote');
+  const rvErr = document.getElementById('rvErr');
+  const rvOk = document.getElementById('rvOk');
+  const rvCancel = document.getElementById('rvCancel');
+  let rvTarget = null;
+  let rvResult = 'approved';
+  let rvOpener = null;
+  let lastReviewer = '';
+
+  const fmtDateTime = d => {
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+
+  function syncRvResult() {
+    rvOpts.querySelectorAll('.rv-opt').forEach(b => b.setAttribute('aria-checked', String(b.dataset.res === rvResult)));
+    rvFeeRow.hidden = rvResult !== 'approved';
+    rvOk.textContent = rvResult === 'approved' ? '通过并回填金额' : '驳回审核';
+    rvOk.classList.toggle('btn-primary', rvResult === 'approved');
+    rvOk.classList.toggle('btn-danger', rvResult === 'rejected');
+    rvNote.placeholder = rvResult === 'approved' ? '选填：补充审核依据或复核说明' : '请填写驳回原因';
+  }
+
+  function openReview(c, opener) {
+    if (!c || reviewState(c) !== 'pending') return;
+    rvTarget = c;
+    rvOpener = opener || null;
+    rvResult = 'approved';
+    const ps = paramState(c);
+    rvSub.textContent = c.n;
+    rvMeta.innerHTML = `<span class="path">${PATH_NAME[pathOf(c)]}</span>`
+      + `<span class="path">${c.prf}</span>`
+      + `<span class="path">参数 ${ps.ready}/${PARAM_TOTAL}</span>`
+      + `<span class="path">起息日 ${c.d.replace(/-/g, '/')}</span>`
+      + `<span class="chip" data-s="none">待审核</span>`;
+    rvBase.value = '';
+    rvPerf.value = '';
+    rvBy.value = lastReviewer;
+    rvNote.value = '';
+    rvErr.hidden = true;
+    rvErr.textContent = '';
+    syncRvResult();
+    rvMask.classList.add('is-open');
+    rvDialog.classList.add('is-open');
+    rvDialog.setAttribute('aria-hidden', 'false');
+    rvBy.focus();
+  }
+
+  function closeReview() {
+    if (!rvDialog.classList.contains('is-open')) return;
+    rvMask.classList.remove('is-open');
+    rvDialog.classList.remove('is-open');
+    rvDialog.setAttribute('aria-hidden', 'true');
+    rvTarget = null;
+    if (rvOpener && rvOpener.isConnected) rvOpener.focus();
+    rvOpener = null;
+  }
+
+  function showRvErr(msg, field) {
+    rvErr.textContent = msg;
+    rvErr.hidden = false;
+    if (field) field.focus();
+  }
+
+  rvOpts.addEventListener('click', e => {
+    const b = e.target.closest('.rv-opt');
+    if (!b) return;
+    rvResult = b.dataset.res;
+    rvErr.hidden = true;
+    syncRvResult();
+  });
+  rvCancel.addEventListener('click', closeReview);
+  rvMask.addEventListener('click', closeReview);
+  // 弹窗打开时 Esc 只关弹窗，不连带关抽屉
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && rvDialog.classList.contains('is-open')) {
+      e.stopImmediatePropagation();
+      closeReview();
+    }
+  }, true);
+
+  rvOk.addEventListener('click', () => {
+    const c = rvTarget;
+    if (!c) return;
+    const by = rvBy.value.trim();
+    const note = rvNote.value.trim();
+    if (!by) { showRvErr('请填写审核人', rvBy); return; }
+    let base = null, perf = null;
+    if (rvResult === 'approved') {
+      const parseAmt = s => {
+        const raw = String(s).replace(/,/g, '').trim();
+        const v = Number(raw);
+        return raw !== '' && Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
+      };
+      base = parseAmt(rvBase.value);
+      perf = parseAmt(rvPerf.value);
+      if (base === null) { showRvErr('请填写有效的基本管理费金额（不小于 0 的数字）', rvBase); return; }
+      if (perf === null) { showRvErr('请填写有效的业绩报酬金额（不小于 0 的数字）', rvPerf); return; }
+    } else if (!note) {
+      showRvErr('驳回时请填写审核意见说明原因', rvNote);
+      return;
+    }
+
+    const at = fmtDateTime(new Date());
+    const result = rvResult;
+    lastReviewer = by;
+    if (result === 'approved') {
+      c.fee = base;
+      c.perfFee = perf;
+      c.rv = {state: 'approved', by, at, note};
+    } else {
+      c.rv = {state: 'rejected', by, at, note};
+    }
+    REVIEW_LOG.unshift({name: c.n, prf: c.prf, result, by, at, note, base, perf});
+    closeReview();
+    renderAll();
+    syncReviewEntry();
+    if (curView === 'review') renderReview();
+    showToast(result === 'approved' ? `已通过审核并回填金额：${c.n}` : `已驳回：${c.n}`, result === 'approved' ? 'success' : 'warning');
+  });
+
+  // 审核入口：队列行内「审核」/ 主表操作列「审核」共用同一弹窗
+  reviewView.addEventListener('click', e => {
+    const btn = e.target.closest('.rv-go');
+    if (!btn) return;
+    openReview(CONTRACTS[Number(btn.dataset.idx)], btn);
+  });
+  tbody.addEventListener('click', e => {
+    const btn = e.target.closest('.row-audit');
+    if (!btn) return;
+    e.preventDefault();
+    openReview(CONTRACTS[Number(btn.dataset.idx)], btn);
+  });
+
+  // ---------- 合同预审弹窗：核对预审结果 → 确认无误 → 提交 ----------
+  const PC_KINDS = { y: '超额分档', s: '收益定档', n: '只收管理费' };
+  const PC_PRF = { y: 'PRF-TR-M', s: 'PRF-S-S', n: 'PRF-N' };
+  const pcMask = document.getElementById('pcMask');
+  const pcDialog = document.getElementById('pcDialog');
+  const pcSub = document.getElementById('pcSub');
+  const pcList = document.getElementById('pcList');
+  const pcErr = document.getElementById('pcErr');
+  const pcSubmit = document.getElementById('pcSubmit');
+  const pcCancel = document.getElementById('pcCancel');
+  let pcDrafts = [];
+  let pcOpener = null;
+
+  const pcParseAmt = s => {
+    const raw = String(s).replace(/,/g, '').trim();
+    const v = Number(raw);
+    return raw !== '' && Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
+  };
+
+  function pcCards() { return [...pcList.querySelectorAll('.pc-card')]; }
+
+  // 把卡片里已编辑的内容回读到草稿（切换计算路径或提交前调用）
+  function readBackCard(card, d) {
+    const val = k => card.querySelector(`[data-k="${k}"]`).value;
+    d.n = val('n').trim();
+    d.d = val('d');
+    d.rate = val('rate').trim();
+    d.prem = val('prem');
+    d.gain = val('gain');
+  }
+
+  function pcDraftHTML(d, i) {
+    const frac = d.kind === 'n' ? '9/9' : '7/9';
+    const ps = paramState({ frac });
+    const missing = ps.list.filter(p => !p.ok).map(p => p.name);
+    const ok = !missing.length;
+    const isFixed = d.kind === 'n';
+    return `<div class="pc-card" data-i="${i}">
+      <div class="pc-card-head">
+        <span class="pc-file" title="${escHtml(d.file)}">${escHtml(d.file)}</span>
+        <span class="chip" data-s="${ok ? 'done' : 'pending'}">${ok ? '预审通过' : '参数待确认'}</span>
+      </div>
+      <div class="pc-grid">
+        <label class="pc-field pc-wide"><span>合同名称</span><input data-k="n" type="text" autocomplete="off" value="${escHtml(d.n)}"></label>
+        <label class="pc-field"><span>计算路径</span><select data-k="kind">${Object.entries(PC_KINDS).map(([k, v]) => `<option value="${k}"${k === d.kind ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label class="pc-field"><span>起息日</span><input data-k="d" type="date" value="${escHtml(d.d)}"></label>
+        <label class="pc-field"><span>${isFixed ? '费率' : '业绩基准 / 费率'}</span><input data-k="rate" type="text" autocomplete="off" value="${escHtml(d.rate)}"${isFixed ? ' disabled' : ''}></label>
+        <label class="pc-field"><span>期初净值（元）</span><input data-k="prem" type="text" inputmode="decimal" autocomplete="off" value="${escHtml(d.prem)}"></label>
+        <label class="pc-field"><span>期末净值（元）</span><input data-k="gain" type="text" inputmode="decimal" autocomplete="off" value="${escHtml(d.gain)}"></label>
+      </div>
+      <div class="pc-params">
+        <div class="pc-params-head"><span>测算参数预审</span><span class="params" data-s="${ok ? 'done' : 'pending'}"><span class="frac">${ps.ready}/${PARAM_TOTAL}</span></span></div>
+        <p class="pc-params-note">${ok ? '参数齐全，提交后直接进入测算。' : `已识别 ${ps.ready} 项，待确认 ${missing.length} 项：${escHtml(missing.join('、'))}。提交后进入人工审核队列补录。`}</p>
+      </div>
+    </div>`;
+  }
+
+  function pcRender() {
+    pcList.innerHTML = pcDrafts.map((d, i) => pcDraftHTML(d, i)).join('');
+    pcErr.hidden = true;
+    pcErr.textContent = '';
+  }
+
+  function openPrecheck(files, opener) {
+    pcDrafts = files.map((f, i) => {
+      const prem = 100000000 + i * 10000000;
+      return {
+        file: f.name,
+        n: f.name.replace(/\.[^.]+$/, ''),
+        kind: 'y', d: '2026-04-01', rate: '3.5%',
+        prem: fmt(prem), gain: fmt(Math.round(prem * 1.06))
+      };
+    });
+    pcOpener = opener || null;
+    const queueN = pcDrafts.filter(d => d.kind !== 'n').length;
+    pcSub.textContent = `已上传 ${files.length} 个文件，以下为预审识别结果，请核对后提交`
+      + (queueN ? `（${queueN} 份参数待确认，提交后将进入人工审核队列补录）` : '');
+    pcSubmit.textContent = `确认无误，提交 ${files.length} 份`;
+    pcRender();
+    pcMask.classList.add('is-open');
+    pcDialog.classList.add('is-open');
+    pcDialog.setAttribute('aria-hidden', 'false');
+    pcSubmit.focus();
+  }
+
+  function closePrecheck() {
+    if (!pcDialog.classList.contains('is-open')) return;
+    pcMask.classList.remove('is-open');
+    pcDialog.classList.remove('is-open');
+    pcDialog.setAttribute('aria-hidden', 'true');
+    pcDrafts = [];
+    if (pcOpener && pcOpener.isConnected) pcOpener.focus();
+    pcOpener = null;
+  }
+
+  function showPcErr(msg, field) {
+    pcErr.textContent = msg;
+    pcErr.hidden = false;
+    if (field) field.focus();
+  }
+
+  // 切换计算路径：刷新该卡片的费率可用状态与参数预审结果
+  pcList.addEventListener('change', e => {
+    const sel = e.target.closest('select[data-k="kind"]');
+    if (!sel) return;
+    const card = sel.closest('.pc-card');
+    const i = Number(card.dataset.i);
+    const d = pcDrafts[i];
+    readBackCard(card, d);
+    d.kind = sel.value;
+    if (d.kind === 'n') d.rate = '—';
+    else if (d.rate === '—') d.rate = '3.5%';
+    const wrap = document.createElement('div');
+    wrap.innerHTML = pcDraftHTML(d, i);
+    card.replaceWith(wrap.firstElementChild);
+    pcErr.hidden = true;
+  });
+
+  pcCancel.addEventListener('click', closePrecheck);
+  pcMask.addEventListener('click', closePrecheck);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && pcDialog.classList.contains('is-open')) {
+      e.stopImmediatePropagation();
+      closePrecheck();
+    }
+  }, true);
+
+  pcSubmit.addEventListener('click', () => {
+    const cards = pcCards();
+    if (!cards.length) return;
+    const drafts = [];
+    for (const card of cards) {
+      const i = Number(card.dataset.i);
+      const d = pcDrafts[i];
+      readBackCard(card, d);
+      const name = d.n;
+      const prem = pcParseAmt(d.prem);
+      const gain = pcParseAmt(d.gain);
+      const field = k => card.querySelector(`[data-k="${k}"]`);
+      if (!name) { showPcErr(`第 ${i + 1} 份合同名称不能为空`, field('n')); return; }
+      if (!d.d) { showPcErr(`「${name}」请选择起息日`, field('d')); return; }
+      if (d.kind !== 'n' && !d.rate) { showPcErr(`「${name}」请填写业绩基准 / 费率`, field('rate')); return; }
+      if (prem === null) { showPcErr(`「${name}」期初净值需为不小于 0 的数字`, field('prem')); return; }
+      if (gain === null) { showPcErr(`「${name}」期末净值需为不小于 0 的数字`, field('gain')); return; }
+      const isFixed = d.kind === 'n';
+      drafts.push({
+        n: name, prf: PC_PRF[d.kind], d: d.d, prem, gain,
+        rate: isFixed ? '—' : d.rate, kind: d.kind,
+        frac: isFixed ? '9/9' : '7/9', st: 'pending', fee: isFixed ? 0 : null
+      });
+    }
+    drafts.forEach(c => CONTRACTS.unshift(c));
+    const queued = drafts.filter(c => reviewState(c) === 'pending').length;
+    closePrecheck();
+    curPage = 1;
+    renderAll();
+    syncReviewEntry();
+    if (curView === 'review') renderReview();
+    showToast(`已提交 ${drafts.length} 份合同` + (queued ? `，其中 ${queued} 份进入人工审核队列` : '，预审通过已纳入看板'), queued ? 'warning' : 'success');
   });
 
   // 首屏渲染
